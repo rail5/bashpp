@@ -60,6 +60,10 @@ class OwnedEntityList {
 			return entities.empty();
 		}
 
+		void reserve(std::size_t n) {
+			entities.reserve(n);
+		}
+
 		std::span<const std::unique_ptr<T>> view_entities() const {
 			return {entities.data(), entities.size()};
 		}

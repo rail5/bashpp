@@ -62,12 +62,14 @@ bool CodeEntity::addObject(std::unique_ptr<Object> object) {
 
 void CodeEntity::adoptObjectsOf(CodeEntity* other) {
 	auto objects = other->releaseLocalObjects().release_entities();
+	local_objects.reserve(local_objects.size() + objects.size());
 	for (auto&& obj : objects) {
 		bpp_assert(obj != nullptr, "Object pointer in other CodeEntity's local objects is null");
 		bpp_assert(
 			this->getObject(obj->getName()) == nullptr,
 			"Name conflict when adopting local objects from another CodeEntity: " + obj->getName()
 		);
+		obj->reparent(this);
 		local_objects.add(std::move(obj));
 	}
 }

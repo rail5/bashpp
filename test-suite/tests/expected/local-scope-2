@@ -1,0 +1,8 @@
+Begun invocation 1
+Begun invocation 2
+Ended invocation 2: inner invocation value
+Ended invocation 1: inner invocation value
+method-local value
+global value
+global value
+global value

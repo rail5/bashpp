@@ -10,6 +10,36 @@
 
 namespace bpp::IR {
 
+CodeEntity::CodeEntity(CodeEntity&& other) noexcept
+	: Entity(std::move(other)),
+	local_objects(std::move(other.local_objects)),
+	children(std::move(other.children))
+{
+	for (auto& o : local_objects) o->reparent(this);
+	for (auto& c : children) {
+		if (std::holds_alternative<std::unique_ptr<Entity>>(c)) {
+			std::get<std::unique_ptr<Entity>>(c)->reparent(this);
+		}
+	}
+}
+
+CodeEntity& CodeEntity::operator=(CodeEntity&& other) noexcept {
+	if (this == &other) return *this;
+
+	Entity::operator=(std::move(other));
+	local_objects = std::move(other.local_objects);
+	children = std::move(other.children);
+
+	for (auto& o : local_objects) o->reparent(this);
+	for (auto& c : children) {
+		if (std::holds_alternative<std::unique_ptr<Entity>>(c)) {
+			std::get<std::unique_ptr<Entity>>(c)->reparent(this);
+		}
+	}
+
+	return *this;
+}
+
 void CodeEntity::add(const RawCode& child) {
 	// If the previous child is also raw code, merge this raw code with the previous one.
 	if (!children.empty() && std::holds_alternative<RawCode>(children.back())) {
@@ -57,7 +87,9 @@ bool CodeEntity::addObject(std::unique_ptr<Object> object) {
 	if (getClass(object->getName())) return false; // Name conflicts with an existing class
 
 	// Add the object to our local list of owned objects, so that it can be found by name later
-	return local_objects.add(std::move(object));
+	object->reparent(this);
+	local_objects.add(std::move(object));
+	return true;
 }
 
 void CodeEntity::adoptObjectsOf(CodeEntity* other) {
@@ -85,16 +117,12 @@ bool CodeEntity::managesObjectLifetimes() const {
 	return false;
 }
 
-bpp::CodeGen::CodeSegment CodeEntity::createScopeFrame(bpp::CodeGen::CodeGenState* state, bool isolate_scope, bool force) const {
+bpp::CodeGen::CodeSegment CodeEntity::createScopeFrame(bpp::CodeGen::CodeGenState* state, bool force) const {
 	bpp_assert(state != nullptr, "State pointer is null");
 	if (!force && !managesObjectLifetimes()) return {}; // Don't bother creating a scope frame if we're not going to use it
 	state->scope_frames.insert(this);
 	bpp::CodeGen::CodeSegment result;
-	if (isolate_scope) {
-		result.add_main_code("\nlocal __scopeFrames=(0)\n");
-	} else {
-		result.add_main_code("\n__scopeFrames+=(0)\n");
-	}
+	result.add_main_code("\n__scopeFrames+=(0)\n");
 	return result;
 }
 

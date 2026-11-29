@@ -19,6 +19,44 @@
 
 namespace bpp::IR {
 
+Class::Class(Class&& other) noexcept
+	: Entity(std::move(other)),
+	Components::Named(std::move(other)),
+	parent_class(other.parent_class),
+	this_ptr(std::move(other.this_ptr)),
+	super_ptr(std::move(other.super_ptr)),
+	methods(std::move(other.methods)),
+	datamembers(std::move(other.datamembers)),
+	preregistered_method(other.preregistered_method)
+{
+	for (auto& m : methods) m->reparent(this);
+	for (auto& d : datamembers) d->reparent(this);
+	if (this_ptr) this_ptr->reparent(this);
+	if (super_ptr) super_ptr->reparent(this);
+	if (preregistered_method) preregistered_method->reparent(this);
+}
+
+Class& Class::operator=(Class&& other) noexcept {
+	if (this == &other) return *this;
+
+	Entity::operator=(std::move(other));
+	Components::Named::operator=(std::move(other));
+	parent_class = other.parent_class;
+	this_ptr = std::move(other.this_ptr);
+	super_ptr = std::move(other.super_ptr);
+	methods = std::move(other.methods);
+	datamembers = std::move(other.datamembers);
+	preregistered_method = other.preregistered_method;
+
+	for (auto& m : methods) m->reparent(this);
+	for (auto& d : datamembers) d->reparent(this);
+	if (this_ptr) this_ptr->reparent(this);
+	if (super_ptr) super_ptr->reparent(this);
+	if (preregistered_method) preregistered_method->reparent(this);
+
+	return *this;
+}
+
 void Class::initSpecialPointers() const {
 	if (this_ptr) return;
 
@@ -271,9 +309,9 @@ bool Class::hasDestructors() const {
 
 PRETTYPRINT_IMPLEMENTATION(Class, {
 	std::string indent(indentation_level * PRETTYPRINT_INDENTATION_AMOUNT, ' ');
-	os << indent << "(Class " << name;
+	os << indent << "(Class " << viewName();
 	if (auto parent = getParentClass()) {
-		os << " : " << parent->getName();
+		os << " : " << parent->viewName();
 	}
 	os << "\n";
 

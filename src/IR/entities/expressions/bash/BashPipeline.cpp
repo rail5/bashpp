@@ -7,6 +7,7 @@
 #include "BashPipeline.h"
 
 #include <IR/entities/Object.h>
+#include <IR/entities/BashFunction.h>
 
 #include <error/InternalError.h>
 
@@ -66,12 +67,27 @@ bpp::CodeGen::CodeSegment BashPipeline::generateCode(bpp::CodeGen::CodeGenState*
 	switch (getExitPointType()) {
 		case ExitPointType::NO_EXIT: break; // This pipeline does not cause an exit, no special procedure needed
 		case ExitPointType::FUNCTION_EXIT:
-			if (!state->should_declare_local()) break; // If we're not inside a generated function, 'return' should not destroy any objects
-			result.add_pre_code("\nwhile [[ ${#__scopeFrames[@]} -gt 0 ]]; do\n");
-			result.add_pre_code("bpp____destroy_objectStack ${__scopeFrames[-1]}\n");
-			result.add_pre_code("unset __scopeFrames[-1]\n");
-			result.add_pre_code("done\n");
-			break;
+			{
+				const Entity* containing_function = state->latest_function_or_method();
+				if (!containing_function) break; // 'return' is invalid here, destroy nothing
+
+				std::size_t number_of_frames_to_destroy = 0;
+				const Entity* ctx = this;
+				while (ctx != nullptr) {
+					if (state->has_scope_frame(ctx)) ++number_of_frames_to_destroy;
+					if (ctx == containing_function) break;
+					ctx = ctx->getParentEntity();
+				}
+				bpp_assert(ctx == containing_function, "Containing function not found in parent chain of pipeline");
+
+				if (number_of_frames_to_destroy == 0) break;
+
+				result.add_pre_code("\nfor (( __i=0; __i<" + std::to_string(number_of_frames_to_destroy) + "; ++__i )); do\n");
+				result.add_pre_code("bpp____destroy_objectStack ${__scopeFrames[-1]}\n");
+				result.add_pre_code("unset __scopeFrames[-1]\n");
+				result.add_pre_code("done\n");
+				break;
+			}
 		case ExitPointType::PROGRAM_EXIT:
 			// Omitting the argument means "destroy everything"
 			result.add_pre_code("\nbpp____destroy_objectStack\n");

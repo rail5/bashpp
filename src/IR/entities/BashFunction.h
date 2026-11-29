@@ -32,7 +32,9 @@ namespace bpp::IR {
 class BashFunction : public CodeEntity, public Components::Named, public Components::Addressable {
 	public:
 		BashFunction() = delete;
-		explicit BashFunction(const std::string& name) : Components::Named(name) {}
+		explicit BashFunction(const std::string& name) : Components::Named(name) {
+			setAddressType(Components::Addressable::AddressType::ABSOLUTE);
+		}
 		std::string getAddress() const override { return getName(); }
 		void inherit(const Entity* parent) override;
 		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;

@@ -66,6 +66,13 @@ class Program final : public CodeEntity {
 		};
 		std::unordered_map<std::filesystem::path, SourceFileData> file_data;
 	public:
+		Program() = default;
+		~Program() override = default;
+		Program(const Program& other) = delete;
+		Program& operator=(const Program& other) = delete;
+		Program(Program&& other) = delete;
+		Program& operator=(Program&& other) = delete;
+
 		void setSourceFile(const std::filesystem::path& source_file) { this->source_file = source_file; file_data[source_file]; }
 		const std::filesystem::path& getSourceFile() const { return source_file; }
 

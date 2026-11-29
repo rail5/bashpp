@@ -16,6 +16,13 @@ class DeleteStatement : public CodeEntity {
 	private:
 		std::unique_ptr<ObjectReference> delete_method_call;
 	public:
+		DeleteStatement() = default;
+		~DeleteStatement() override = default;
+		DeleteStatement(const DeleteStatement& other) = delete;
+		DeleteStatement& operator=(const DeleteStatement& other) = delete;
+		DeleteStatement(DeleteStatement&& other) = delete;
+		DeleteStatement& operator=(DeleteStatement&& other) = delete;
+
 		void setObjectToDelete(std::unique_ptr<ObjectReference> obj_ref);
 
 		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;

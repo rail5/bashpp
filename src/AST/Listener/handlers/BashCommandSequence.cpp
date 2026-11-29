@@ -45,8 +45,8 @@ void Listener::exit(BashPipeline* /*node*/) {
 
 template <>
 void Listener::enter(BashCommandSequence* node) {
-	auto* current_code_entity = dynamic_cast<bpp::IR::CodeEntity*>(entity_stack.top());
-	if (!current_code_entity) error(node, "Command sequence outside of a code entity");
+	if (!topmost_entity_is<bpp::IR::CodeEntity>()) error(node, "Command sequence outside of a code entity");
+	auto* current_code_entity = entity_stack.top_as<bpp::IR::CodeEntity>();
 
 	auto command_sequence_entity = std::make_unique<bpp::IR::CodeEntity>();
 	command_sequence_entity->inherit(current_code_entity);

@@ -40,10 +40,10 @@ bpp::CodeGen::CodeSegment DynamicCast::generateCode(bpp::CodeGen::CodeGenState* 
 	state->requires_dynamic_cast_function = true;
 	bpp::CodeGen::CodeSegment result;
 
-	const auto& inner_code = StringType::generateCode(state);
+	auto inner_code = StringType::generateCode(state);
 
-	result.add_pre_code(inner_code.get_pre_code());
-	result.add_post_code(inner_code.get_post_code());
+	result.add_pre_code(inner_code.move_pre_code());
+	result.add_post_code(inner_code.move_post_code());
 
 	const std::string reference_value = [&inner_code]() {
 		std::string result;
@@ -55,7 +55,7 @@ bpp::CodeGen::CodeSegment DynamicCast::generateCode(bpp::CodeGen::CodeGenState* 
 
 	const std::string result_variable = [state, target_var]() {
 		if (!target_var.empty()) return target_var;
-		return "__dynamicCast" + std::to_string(state->dynamic_cast_counter++);
+		return "__dynamicCast" + std::to_string(state->get_new_temporary());
 	}();
 
 	// If no target variable was explicitly set, this dynamic cast is being used as a temporary value
@@ -70,8 +70,8 @@ bpp::CodeGen::CodeSegment DynamicCast::generateCode(bpp::CodeGen::CodeGenState* 
 		cast_to.egalitarian_merge(entity->generateCode(state));
 	}
 
-	result.add_pre_code(cast_to.get_pre_code());
-	result.add_post_code(cast_to.get_post_code());
+	result.add_pre_code(cast_to.move_pre_code());
+	result.add_post_code(cast_to.move_post_code());
 	const std::string cast_to_value = [&cast_to]() {
 		std::string result;
 		for (const auto& part : cast_to.get_main_code()) result += part;

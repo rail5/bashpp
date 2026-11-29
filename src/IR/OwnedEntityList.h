@@ -73,6 +73,15 @@ class OwnedEntityList {
 			return std::move(entities);
 		}
 
+		auto begin() { return entities.begin(); }
+		auto end() { return entities.end(); }
+		auto begin() const { return entities.begin(); }
+		auto end() const { return entities.end(); }
+		auto rbegin() { return entities.rbegin(); }
+		auto rend() { return entities.rend(); }
+		auto rbegin() const { return entities.rbegin(); }
+		auto rend() const { return entities.rend(); }
+
 		OwnedEntityList() = default;
 		~OwnedEntityList() = default;
 		OwnedEntityList(const OwnedEntityList& other) = delete;

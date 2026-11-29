@@ -15,8 +15,8 @@ namespace bpp::AST {
 
 template <>
 void Listener::enter(BashFunction* node) {
-	auto* current_code_entity = dynamic_cast<bpp::IR::CodeEntity*>(entity_stack.top());
-	if (!current_code_entity) error(node, "Function definition outside of a code entity");
+	if (!topmost_entity_is<bpp::IR::CodeEntity>()) error(node, "Function definition outside of a code entity");
+	auto* current_code_entity = entity_stack.top_as<bpp::IR::CodeEntity>();
 
 	const auto& function_name = node->NAME();
 

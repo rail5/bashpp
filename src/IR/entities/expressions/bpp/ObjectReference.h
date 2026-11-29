@@ -60,6 +60,9 @@ class ObjectReference : public StringType {
 				auto begin() const { return chain.begin(); }
 				auto end() const { return chain.end(); }
 
+				auto view() const { return std::span<const Object* const>{chain.data(), chain.size()}; }
+				operator std::span<const Object* const>() const { return view(); }
+
 				ReferenceChain() = default;
 				~ReferenceChain() = default;
 				ReferenceChain(const ReferenceChain& other) = default;

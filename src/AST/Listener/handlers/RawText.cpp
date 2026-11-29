@@ -12,11 +12,12 @@ namespace bpp::AST {
 
 template <>
 void Listener::enter(RawText* node) {
-	auto* current_code_entity = dynamic_cast<bpp::IR::CodeEntity*>(entity_stack.top());
-	if (!current_code_entity) {
+	if (!topmost_entity_is<bpp::IR::CodeEntity>()) {
 		if (node->TEXT().getValue().find_first_not_of(" \t\n\r") == std::string::npos) return; // Harmless whitespace
 		error(node, "Executable code outside of code entity");
 	}
+
+	auto* current_code_entity = entity_stack.top_as<bpp::IR::CodeEntity>();
 	current_code_entity->add(node->TEXT().getValue());
 }
 

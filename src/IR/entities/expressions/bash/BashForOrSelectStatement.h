@@ -22,6 +22,13 @@ class BashForOrSelectStatement : public CodeEntity {
 		/// The "in" condition is the expression after the "in" keyword, evaluating to a list of values to iterate over. E.g., `for x in 1 2 3; do ...` would have `1 2 3` as the "in" condition.
 		std::unique_ptr<StringType> in_condition;
 	public:
+		BashForOrSelectStatement() = default;
+		~BashForOrSelectStatement() override = default;
+		BashForOrSelectStatement(const BashForOrSelectStatement& other) = delete;
+		BashForOrSelectStatement& operator=(const BashForOrSelectStatement& other) = delete;
+		BashForOrSelectStatement(BashForOrSelectStatement&& other) = delete;
+		BashForOrSelectStatement& operator=(BashForOrSelectStatement&& other) = delete;
+
 		bool isSelect() const { return is_select; }
 		void setIsSelect(bool select) { is_select = select; }
 		const std::string& getVariable() const { return variable; }

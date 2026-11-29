@@ -21,8 +21,8 @@ namespace bpp::AST {
 
 template <>
 void Listener::enter(MethodDefinition* node) {
-	auto* current_class = dynamic_cast<bpp::IR::Class*>(entity_stack.top());
-	if (!current_class) error(node, "Method definition outside of class body");
+	if (!topmost_entity_is<bpp::IR::Class>()) error(node, "Method definition outside of class body");
+	auto* current_class = entity_stack.top_as<bpp::IR::Class>();
 
 	auto new_method = std::make_unique<bpp::IR::Method>(node->NAME());
 	new_method->inherit(current_class);

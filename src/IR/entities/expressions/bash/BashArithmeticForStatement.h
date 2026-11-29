@@ -19,6 +19,13 @@ class BashArithmeticForStatement : public CodeEntity {
 	private:
 		std::unique_ptr<StringType> condition;
 	public:
+		BashArithmeticForStatement() = default;
+		~BashArithmeticForStatement() override = default;
+		BashArithmeticForStatement(const BashArithmeticForStatement& other) = delete;
+		BashArithmeticForStatement& operator=(const BashArithmeticForStatement& other) = delete;
+		BashArithmeticForStatement(BashArithmeticForStatement&& other) = delete;
+		BashArithmeticForStatement& operator=(BashArithmeticForStatement&& other) = delete;
+
 		const StringType* getCondition() const { return condition.get(); }
 		void setCondition(std::unique_ptr<StringType> cond) { condition = std::move(cond); }
 		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;

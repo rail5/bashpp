@@ -53,7 +53,7 @@ bpp::CodeGen::CodeSegment BashIfBranch::generateCode(bpp::CodeGen::CodeGenState*
 
 	result.add_main_code("\n");
 
-	result.absorb_all_to_main(createScopeFrame(state, false, false));
+	result.absorb_all_to_main(createScopeFrame(state, false));
 
 	result.absorb_all_to_main(CodeEntity::generateCode(state));
 	result.absorb_all_to_main(destroyScopeFrame(state));

@@ -33,7 +33,10 @@ class SystemMethod : public Method {
 		SystemMethod() = delete;
 		explicit SystemMethod(Type type) : Method(getNameForType(type)), type(type) {}
 
-		bpp::CodeGen::CodeSegment generateInlineNewCode(bpp::CodeGen::CodeGenState* state, bool localize, const Object* obj = nullptr) const;
+		bpp::CodeGen::CodeSegment generateInlineNewCode(
+			bpp::CodeGen::CodeGenState* state,
+			bool localize,
+			std::optional<std::string> requested_address = std::nullopt) const;
 		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;
 		PRETTYPRINT_OVERRIDE();
 

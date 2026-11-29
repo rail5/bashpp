@@ -31,20 +31,29 @@ class Object : public Entity, public Components::Named, public Components::Addre
 		const Class* type = nullptr;
 
 		// Initialization information:
-		/// If a pointer or primitive, the initial value (if any)
+		/// @brief If a pointer or primitive, the initial value (if any)
 		std::optional<OptionallyOwnedCodeEntity> initial_value;
 
-		/// If not a pointer, the object from which this is copied (if any)
+		/// @brief If not a pointer, the object from which this is copied (if any)
 		const Object* copy_from = nullptr;
 	public:
 		Object() = delete;
 		explicit Object(const std::string& name);
 		Object(const Object& other);
 		Object& operator=(const Object& other) = delete;
-		Object(Object&& other) = default;
-		Object& operator=(Object&& other) = default;
+		Object(Object&& other) noexcept;
+		Object& operator=(Object&& other) noexcept;
 		~Object() override = default;
 
+		/**
+		 * @brief Object addresses are returned as suffixes,
+		 * to be concatenated against prefixes determined by the owning scope frame.
+		 * Equivalent to (in languages which compile to assembly) sp+offset -- this would be the offset.
+		 * Bash++ has string pointers, not numeric pointers.
+		 * Therefore we do not have pointer arithmetic, i.e. no addition, but we do have concatenation.
+		 * 
+		 * @return std::string The address of the object, as a string suffix.
+		 */
 		std::string getAddress() const override;
 
 		bool isPointer() const { return m_is_pointer; }

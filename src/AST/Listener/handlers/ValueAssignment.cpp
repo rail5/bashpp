@@ -21,11 +21,13 @@ void Listener::enter(ValueAssignment* node) {
 	auto va = std::make_unique<bpp::IR::ValueAssignment>();
 	va->inherit(entity_stack.top());
 
-	if (auto* current_object_assignment = dynamic_cast<bpp::IR::ObjectAssignment*>(entity_stack.top())) {
+	if (topmost_entity_is<bpp::IR::ObjectAssignment>()) {
+		auto* current_object_assignment = entity_stack.top_as<bpp::IR::ObjectAssignment>();
 		if (current_object_assignment->getLHS()) {
 			va->setLvalueNonprimitive(current_object_assignment->getLHS()->isNonprimitive());
 		}
-	} else if (auto* current_object_instantiation = dynamic_cast<bpp::IR::Object*>(entity_stack.top())) {
+	} else if (topmost_entity_is<bpp::IR::Object>()) {
+		auto* current_object_instantiation = entity_stack.top_as<bpp::IR::Object>();
 		va->setLvalueNonprimitive(current_object_instantiation->isNonprimitive());
 	}
 
@@ -49,17 +51,20 @@ void Listener::exit(ValueAssignment* node) {
 
 	bpp_assert(va->isLvalueNonprimitive() || !va->isRvalueNonprimitive(), "Compiler attempted to assign a non-primitive value to a primitive variable");
 
-	if (auto* current_datamember = dynamic_cast<bpp::IR::DataMember*>(entity_stack.top())) {
+	if (topmost_entity_is<bpp::IR::DataMember>()) {
+		auto* current_datamember = entity_stack.top_as<bpp::IR::DataMember>();
 		if (va->isArrayAssignment()) current_datamember->setIsArray(true);
 		current_datamember->setInitialValue(std::move(va));
 		return;
-	} else if (auto* current_object = dynamic_cast<bpp::IR::Object*>(entity_stack.top())) {
+	} else if (topmost_entity_is<bpp::IR::Object>()) {
+		auto* current_object = entity_stack.top_as<bpp::IR::Object>();
 		if (va->isArrayAssignment()) error(node, "Cannot assign an array to an object");
 		current_object->setInitialValue(std::move(va));
 		return;
 	}
 
-	if (auto* current_object_assignment = dynamic_cast<bpp::IR::ObjectAssignment*>(entity_stack.top())) {
+	if (topmost_entity_is<bpp::IR::ObjectAssignment>()) {
+		auto* current_object_assignment = entity_stack.top_as<bpp::IR::ObjectAssignment>();
 		current_object_assignment->setRHS(std::move(va));
 		return;
 	}

@@ -16,8 +16,8 @@ namespace bpp::AST {
 
 template <>
 void Listener::enter(DestructorDefinition* node) {
-	auto* current_class = dynamic_cast<bpp::IR::Class*>(entity_stack.top());
-	if (!current_class) error(node, "Destructor definition outside of class body");
+	if (!topmost_entity_is<bpp::IR::Class>()) error(node, "Destructor definition outside of class body");
+	auto* current_class = entity_stack.top_as<bpp::IR::Class>();
 
 	auto new_destructor = std::make_unique<bpp::IR::Method>("__destructor");
 	new_destructor->setScope(bpp::IR::VisibilityScope::PUBLIC);

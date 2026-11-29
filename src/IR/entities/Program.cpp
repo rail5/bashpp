@@ -116,8 +116,8 @@ void Program::collectEntityReferences() {
 		auto entities_view = file_data[source_file].context_entities.viewAllEntities();
 		std::vector<const Entity*> entities(entities_view.begin(), entities_view.end());
 		for (const auto* ctx : entities) {
-			const auto* code_entity = dynamic_cast<const CodeEntity*>(ctx);
-			if (!code_entity) continue;
+			if (!ctx || !ctx->is<CodeEntity>()) continue;
+			const auto* code_entity = static_cast<const CodeEntity*>(ctx);
 			for (const auto& obj : code_entity->getLocalObjects().view_entities()) {
 				mirror_references_normal(obj.get());
 			}
@@ -155,7 +155,7 @@ bpp::CodeGen::CodeSegment Program::generateCode(bpp::CodeGen::CodeGenState* stat
 	code.absorb_all_to_pre(this->global_object_stack_function->generateCode(state, state->requires_global_object_stack));
 
 	code.add_pre_code("declare -a __scopeFrames\n");
-	code.absorb_all_to_pre(createScopeFrame(state, false, false));
+	code.absorb_all_to_pre(createScopeFrame(state, false));
 
 	if (state->target_bash_version < BashVersion{5, 3}) {
 		code.absorb_all_to_pre(this->supershell_function->generateCode(state, state->requires_supershell_function));

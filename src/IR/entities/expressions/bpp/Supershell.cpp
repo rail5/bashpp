@@ -27,9 +27,9 @@ bpp::CodeGen::CodeSegment Supershell::wrap(bpp::CodeGen::CodeGenState* state, bp
 	state->nested_supershell_depth++;
 	bpp::CodeGen::CodeSegment result;
 
-	const std::string supershell_function_name = "bpp____supershellF" + std::to_string(state->supershell_counter);
-	const std::string supershell_output_variable = "bpp____supershellO" + std::to_string(state->supershell_counter);
-	state->supershell_counter++;
+	std::uint64_t temporary = state->get_new_temporary();
+	const std::string supershell_function_name = "bpp____supershellF" + std::to_string(temporary);
+	const std::string supershell_output_variable = "bpp____supershellO" + std::to_string(temporary);
 
 	result.add_pre_code(supershell_function_name + "() {\n");
 	result.absorb_all_to_pre(std::move(supershell_body));

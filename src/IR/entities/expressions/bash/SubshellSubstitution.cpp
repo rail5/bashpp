@@ -28,7 +28,7 @@ bpp::CodeGen::CodeSegment SubshellSubstitution::generateCode(bpp::CodeGen::CodeG
 		result.add_main_code("unset __objectStack\n");
 		result.add_main_code("unset __loopFrames\n");
 		result.add_main_code("declare -a __scopeFrames\n");
-		result.absorb_all_to_main(createScopeFrame(state, false, false));
+		result.absorb_all_to_main(createScopeFrame(state, false));
 		result.absorb_all_to_main(StringType::generateCode(state));
 		result.absorb_all_to_main(destroyScopeFrame(state));
 	}

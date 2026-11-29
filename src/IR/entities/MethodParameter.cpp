@@ -31,7 +31,7 @@ bpp::CodeGen::CodeSegment MethodParameter::generateCode(bpp::CodeGen::CodeGenSta
 
 	if (getType() == nullptr) {
 		// Primitive type: retrieve the value from the corresponding positional parameter
-		code.add_main_code("local " + name + "=\"$" + std::to_string(index) + "\"\n");
+		code.add_main_code("local " + getName() + "=\"$" + std::to_string(index) + "\"\n");
 	} else {
 		// Pointer to nonprimitive: per the Bash++ spec, this is an implicit dynamic cast to the expected type
 		// I.e., retrieve the corresponding positional parameter, run it through a dynamic cast, and assign the result to this pointer
@@ -39,12 +39,13 @@ bpp::CodeGen::CodeSegment MethodParameter::generateCode(bpp::CodeGen::CodeGenSta
 		// We expect that the `initial_value` should have already been set to a DynamicCast
 		bpp_assert(isPointer(), "MethodParameter is not a pointer but has a nonprimitive type");
 		bpp_assert(hasInitialValue(), "MethodParameter has a nonprimitive type but no initial value set");
-		bpp_assert(dynamic_cast<const DynamicCast*>(getInitialValue().value()), "MethodParameter has a nonprimitive type but its initial value is not a DynamicCast");
+		bpp_assert(getInitialValue().value()->is<bpp::IR::DynamicCast>(), "MethodParameter has a nonprimitive type but its initial value is not a DynamicCast");
 
+		const auto param_address = getCompleteAddressForObject(this, state);
 		if (state->should_declare_local()) code.add_main_code("local ");
-		code.add_main_code(getAddress() + "\n");
+		code.add_main_code(param_address + "\n");
 		const auto* initial_value = static_cast<const DynamicCast*>(getInitialValue().value());
-		code.add_main_code(initial_value->generateCode(state, getAddress()).get_pre_code());
+		code.add_main_code(initial_value->generateCode(state, param_address).move_pre_code());
 		code.add_main_code("\n");
 	}
 	return code;
@@ -53,11 +54,13 @@ bpp::CodeGen::CodeSegment MethodParameter::generateCode(bpp::CodeGen::CodeGenSta
 ThisPtr::ThisPtr(const Class* containing_class) : MethodParameter("this") {
 	setType(containing_class);
 	setIsPointer(true);
+	setAddressType(Components::Addressable::AddressType::ABSOLUTE);
 }
 
 ThisPtr::ThisPtr(const Class* containing_class, const std::string& special_name) : MethodParameter(special_name) {
 	setType(containing_class);
 	setIsPointer(true);
+	setAddressType(Components::Addressable::AddressType::ABSOLUTE);
 }
 
 bpp::CodeGen::CodeSegment ThisPtr::generateCode(bpp::CodeGen::CodeGenState* state, std::uint32_t /*index*/) const {
@@ -68,12 +71,12 @@ bpp::CodeGen::CodeSegment ThisPtr::generateCode(bpp::CodeGen::CodeGenState* stat
 
 	code.add_pre_code("local __this\n");
 
-	bpp_assert(dynamic_cast<const DynamicCast*>(getInitialValue().value()), "The initial value of the implicit `this` parameter is not a DynamicCast entity");
+	bpp_assert(getInitialValue().value()->is<bpp::IR::DynamicCast>(), "The initial value of the implicit `this` parameter is not a DynamicCast entity");
 	const auto* dynamic_cast_entity = static_cast<const DynamicCast*>(getInitialValue().value());
 
 	// A dynamic cast of $1 to the expected type, with the result assigned to `this`.
 	code.add_pre_code("if ! ");
-	code.add_pre_code(dynamic_cast_entity->generateCode(state, "__this").get_pre_code());
+	code.add_pre_code(dynamic_cast_entity->generateCode(state, "__this").move_pre_code());
 	code.add_pre_code("then\n"
 	"\t>&2 echo \"Bash++: Error: Attempted to call @"
 	+ getType()->getName() + "." + state->current_method->getName()
@@ -87,7 +90,9 @@ bpp::CodeGen::CodeSegment ThisPtr::generateCode(bpp::CodeGen::CodeGenState* stat
 	return code;
 }
 
-UnverifiedThisPtr::UnverifiedThisPtr(const Class* containing_class) : ThisPtr(containing_class) {}
+UnverifiedThisPtr::UnverifiedThisPtr(const Class* containing_class) : ThisPtr(containing_class) {
+	setAddressType(Components::Addressable::AddressType::ABSOLUTE);
+}
 
 bpp::CodeGen::CodeSegment UnverifiedThisPtr::generateCode(bpp::CodeGen::CodeGenState* state, std::uint32_t /*index*/) const {
 	bpp_assert(state != nullptr, "State pointer is null");
@@ -104,7 +109,9 @@ PRETTYPRINT_IMPLEMENTATION(UnverifiedThisPtr, {
 	return os;
 })
 
-RequestedAddressParam::RequestedAddressParam(const Class* containing_class) : ThisPtr(containing_class) {}
+RequestedAddressParam::RequestedAddressParam(const Class* containing_class) : ThisPtr(containing_class) {
+	setAddressType(Components::Addressable::AddressType::ABSOLUTE);
+}
 
 bpp::CodeGen::CodeSegment RequestedAddressParam::generateCode(bpp::CodeGen::CodeGenState* state, std::uint32_t /*index*/) const {
 	bpp_assert(state != nullptr, "State pointer is null");
@@ -130,7 +137,9 @@ fi
 	return code;
 }
 
-CopyFromParam::CopyFromParam(const Class* containing_class) : ThisPtr(containing_class, "source") {}
+CopyFromParam::CopyFromParam(const Class* containing_class) : ThisPtr(containing_class, "source") {
+	setAddressType(Components::Addressable::AddressType::ABSOLUTE);
+}
 
 bpp::CodeGen::CodeSegment CopyFromParam::generateCode(bpp::CodeGen::CodeGenState* state, std::uint32_t /*index*/) const {
 	bpp_assert(state != nullptr, "State pointer is null");
@@ -145,7 +154,7 @@ bpp::CodeGen::CodeSegment CopyFromParam::generateCode(bpp::CodeGen::CodeGenState
 	const auto* dynamic_cast_entity = static_cast<const DynamicCast*>(getInitialValue().value());
 
 	code.add_pre_code("if ! ");
-	code.add_pre_code(dynamic_cast_entity->generateCode(state, "__source").get_pre_code());
+	code.add_pre_code(dynamic_cast_entity->generateCode(state, "__source").move_pre_code());
 	code.add_pre_code("then\n"
 	"\t>&2 echo \"Bash++: Error: Class " + getType()->getName() + ": Attempted to copy from null object or object of incompatible type\"\n"
 		"\treturn 1\n"

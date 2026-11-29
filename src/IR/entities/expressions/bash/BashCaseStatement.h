@@ -21,6 +21,13 @@ class BashCasePattern : public StringType {
 	private:
 		std::unique_ptr<StringType> pattern_header;
 	public:
+		BashCasePattern() = default;
+		~BashCasePattern() override = default;
+		BashCasePattern(const BashCasePattern& other) = delete;
+		BashCasePattern& operator=(const BashCasePattern& other) = delete;
+		BashCasePattern(BashCasePattern&& other) = delete;
+		BashCasePattern& operator=(BashCasePattern&& other) = delete;
+
 		void setPatternHeader(std::unique_ptr<StringType> header) { pattern_header = std::move(header); }
 		const StringType* getPatternHeader() const { return pattern_header.get(); }
 
@@ -41,6 +48,13 @@ class BashCaseStatement : public StringType {
 	private:
 		std::unique_ptr<StringType> case_input;
 	public:
+		BashCaseStatement() = default;
+		~BashCaseStatement() override = default;
+		BashCaseStatement(const BashCaseStatement& other) = delete;
+		BashCaseStatement& operator=(const BashCaseStatement& other) = delete;
+		BashCaseStatement(BashCaseStatement&& other) = delete;
+		BashCaseStatement& operator=(BashCaseStatement&& other) = delete;
+
 		void setCaseInput(std::unique_ptr<StringType> input) { case_input = std::move(input); }
 		const StringType* getCaseInput() const { return case_input.get(); }
 

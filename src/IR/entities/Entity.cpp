@@ -81,4 +81,42 @@ std::size_t Entity::getNumberOfKnownClasses() const {
 	return program_visible_class_count_at_creation;
 }
 
+
+std::string Entity::getCompleteAddressForObject(const Object* object, const bpp::CodeGen::CodeGenState* state) const {
+	bpp_assert(object != nullptr, "Object pointer is null");
+	bpp_assert(state != nullptr, "State pointer is null");
+
+	if (object->getAddressType() == Components::Addressable::AddressType::ABSOLUTE) return object->getAddress();
+
+	bpp_assert(object->getAddressType() == Components::Addressable::AddressType::SCOPEFRAME_RELATIVE,
+		"Object " + object->getName() + " has an unsupported address type for getCompleteAddressForObject: " + std::to_string(static_cast<std::uint8_t>(object->getAddressType())));
+	
+	const auto* owning_code_entity = object->getParentEntity();
+
+	if (owning_code_entity == static_cast<const Entity*>(object->getContainingProgram())) {
+		// Equivalent to static storage: the address is fixed, not dependant on its particular scope frame.
+		return "bpp" + object->getAddress();
+	}
+
+	std::size_t difference = 0;
+
+	const auto* ctx = this;
+	while (ctx != owning_code_entity && ctx != nullptr) {
+		if (state->has_scope_frame(ctx)) ++difference;
+		ctx = ctx->getParentEntity();
+	}
+
+	bpp_assert(ctx == owning_code_entity, "Object " + object->getName() + " is not in the scope of this entity");
+
+	if (difference == 0) {
+		// We're still in the same scope frame which owns the object:
+		// prefix is current scope frame + relative address
+		return "bpp__${#__scopeFrames[@]}" + object->getAddress();
+	} else {
+		// We're in a later scope frame (N + difference) than the one which owns the object (N):
+		// prefix is (current scope frame - difference) + relative address
+		return "bpp__$((${#__scopeFrames[@]} - " + std::to_string(difference) + "))" + object->getAddress();
+	}
+}
+
 } // namespace bpp::IR

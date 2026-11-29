@@ -1,0 +1,52 @@
+@class Object {
+	@public member=default
+}
+
+i=0
+
+@class Example {
+	@public @method doSomething @Object* obj {
+		i=$((i + 1))
+		echo "Begun invocation $i"
+		@Object local_obj
+		if [[ @obj == @nullptr ]]; then
+			@obj=&@local_obj
+			@local_obj.member="outer invocation value"
+			@this.doSomething &@local_obj
+		else
+			@obj.member="inner invocation value"
+		fi
+		echo "Ended invocation $i: @obj.member"
+		i=$((i - 1))
+	}
+}
+
+@Example ex
+@ex.doSomething
+# "Begun invocation 1"
+# "Begun invocation 2"
+# "Ended invocation 2: inner invocation value"
+# "Ended invocation 1: inner invocation value" <-- Value should be overwritten via pointer passed in recursive call
+
+@Object* global_ptr
+
+@class Example2 {
+	@public @method doSomething {
+		@Object obj
+		@obj.member="method-local value"
+		echo @obj.member
+		echo @global_ptr.member
+	}
+}
+
+@Object obj
+@global_ptr=&@obj
+@global_ptr.member="global value"
+
+@Example2 ex2
+@ex2.doSomething
+# "method-local value"
+# "global value"
+echo @obj.member # "global value"
+echo @global_ptr.member # "global value"
+# Verifies that @obj's data was not overwritten by the dynamically-shadowing method-local @obj in @Example2.doSomething

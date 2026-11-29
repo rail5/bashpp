@@ -20,6 +20,13 @@ class ValueAssignment : public StringType {
 		bool array_assignment = false; // E.g arr=()
 		bool adding = false; // E.g. arr+=("value")
 	public:
+		ValueAssignment() = default;
+		~ValueAssignment() override = default;
+		ValueAssignment(const ValueAssignment& other) = delete;
+		ValueAssignment& operator=(const ValueAssignment& other) = delete;
+		ValueAssignment(ValueAssignment&& other) = delete;
+		ValueAssignment& operator=(ValueAssignment&& other) = delete;
+
 		void setLvalueNonprimitive(bool is_nonprimitive) { lvalue_nonprimitive = is_nonprimitive; }
 		void setRvalueReference(std::unique_ptr<ObjectReference> obj) { rvalue_reference = std::move(obj); }
 		void setArrayAssignment(bool is_array_assignment) { array_assignment = is_array_assignment; }

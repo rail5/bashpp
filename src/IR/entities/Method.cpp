@@ -16,6 +16,36 @@
 
 namespace bpp::IR {
 
+Method::Method(Method&& other) noexcept
+	: BashFunction(std::move(other)),
+	Components::ClassMember(std::move(other)),
+	parameters(std::move(other.parameters)),
+	primitive_parameters(std::move(other.primitive_parameters)),
+	f_is_virtual(other.f_is_virtual),
+	f_is_overridable(other.f_is_overridable),
+	f_is_defaulted(other.f_is_defaulted),
+	f_points_to_parent_method(other.f_points_to_parent_method)
+{
+	for (auto& p : primitive_parameters) p->reparent(this);
+}
+
+Method& Method::operator=(Method&& other) noexcept {
+	if (this == &other) return *this;
+
+	BashFunction::operator=(std::move(other));
+	Components::ClassMember::operator=(std::move(other));
+	parameters = std::move(other.parameters);
+	primitive_parameters = std::move(other.primitive_parameters);
+	f_is_virtual = other.f_is_virtual;
+	f_is_overridable = other.f_is_overridable;
+	f_is_defaulted = other.f_is_defaulted;
+	f_points_to_parent_method = other.f_points_to_parent_method;
+
+	for (auto& p : primitive_parameters) p->reparent(this);
+
+	return *this;
+}
+
 void Method::ParameterList::add(const MethodParameter* parameter) {
 	params[next_index++] = parameter;
 }
@@ -97,24 +127,25 @@ std::string Method::getAddress() const {
 		bpp_assert(getParentMethod() != nullptr, "Method points to parent method but has no parent method");
 		return getParentMethod()->getAddress();
 	}
-	return "bpp__" + getContainingClass()->getName() + "__" + name;
+	return "bpp__" + getContainingClass()->getName() + "__" + getName();
 }
 
 bpp::CodeGen::CodeSegment Method::generateCode(bpp::CodeGen::CodeGenState* state) const {
 	bpp_assert(state != nullptr, "State pointer is null");
 	if (f_points_to_parent_method) return {}; // Skip generating code for non-overridden inherited methods
 	state->current_method = this;
+	state->function_and_method_stack.push_back(this);
 	bpp::CodeGen::CodeSegment code;
 
 	code.add_pre_code(getAddress() + "() {\n");
-	code.absorb_all_to_pre(createScopeFrame(state, true, false));
+	code.absorb_all_to_pre(createScopeFrame(state, false));
 
 	for (const auto [index, param] : parameters.view()) {
 		code.absorb_all_to_main(param->generateCode(state, index));
 	}
 
-	// We deliberately call CodeEntity::generate_code() here, rather than BashFunction::generate_code(),
-	// because BashFunction::generate_code() would add a function header and footer (and that without its proper mangled name from get_address())
+	// We deliberately call CodeEntity::generateCode() here, rather than BashFunction::generateCode(),
+	// because BashFunction::generateCode() would add a function header and footer (and that without its proper mangled name from getAddress())
 	// NOLINTNEXTLINE(bugprone-parent-virtual-call)
 	code.absorb_all_to_main(CodeEntity::generateCode(state));
 
@@ -124,13 +155,14 @@ bpp::CodeGen::CodeSegment Method::generateCode(bpp::CodeGen::CodeGenState* state
 	code.add_post_code("}\n");
 
 	state->current_method = nullptr;
+	state->function_and_method_stack.pop_back();
 	return code;
 }
 
 PRETTYPRINT_IMPLEMENTATION(Method, {
 	if (f_points_to_parent_method) return os; // Skip pretty-printing non-overridden inherited methods, it would be redundant
 	std::string indent(indentation_level * PRETTYPRINT_INDENTATION_AMOUNT, ' ');
-	os << indent << "(Method: " << name << " [";
+	os << indent << "(Method: " << viewName() << " [";
 	switch (getScope()) {
 		case VisibilityScope::INACCESSIBLE: os << "inaccessible"; break;
 		case VisibilityScope::PUBLIC: os << "public"; break;

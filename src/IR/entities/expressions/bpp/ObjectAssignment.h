@@ -24,6 +24,13 @@ class ObjectAssignment : public StringType {
 		std::unique_ptr<ObjectReference> lhs;
 		std::unique_ptr<ValueAssignment> rhs;
 	public:
+		ObjectAssignment() = default;
+		~ObjectAssignment() override = default;
+		ObjectAssignment(const ObjectAssignment& other) = delete;
+		ObjectAssignment& operator=(const ObjectAssignment& other) = delete;
+		ObjectAssignment(ObjectAssignment&& other) = delete;
+		ObjectAssignment& operator=(ObjectAssignment&& other) = delete;
+
 		void setLHS(std::unique_ptr<ObjectReference> l) {
 			lhs = std::move(l);
 			lhs->setLvalue(true);

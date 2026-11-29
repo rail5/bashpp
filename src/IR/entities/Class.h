@@ -57,7 +57,12 @@ class Class : public Entity, public Components::Named {
 		std::expected<T*, LookupError> getMember(const std::string& name, const Entity* context) const;
 	public:
 		Class() = delete;
+		~Class() override = default;
 		explicit Class(const std::string& name) : Components::Named(name) {}
+		Class(const Class& other) = delete;
+		Class& operator=(const Class& other) = delete;
+		Class(Class&& other) noexcept;
+		Class& operator=(Class&& other) noexcept;
 
 		const Class* getContainingClass() const override { return this; }
 

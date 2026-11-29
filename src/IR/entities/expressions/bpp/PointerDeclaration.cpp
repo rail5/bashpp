@@ -18,7 +18,7 @@ bpp::CodeGen::CodeSegment PointerDeclaration::generateCode(bpp::CodeGen::CodeGen
 
 	bpp::CodeGen::CodeSegment result;
 	if (state->should_declare_local()) result.add_main_code("local ");
-	result.add_main_code(getPointer()->getAddress());
+	result.add_main_code(getCompleteAddressForObject(getPointer(), state));
 	if (const auto* v = getInitialValue()) {
 		result.egalitarian_merge(v->generateCode(state));
 	} else {

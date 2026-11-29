@@ -20,6 +20,7 @@ namespace bpp::IR::Builtins {
 bpp::CodeGen::CodeSegment SystemMethod::generateCode(bpp::CodeGen::CodeGenState* state) const {
 	bpp_assert(state != nullptr, "State pointer is null");
 	state->current_method = this;
+	state->function_and_method_stack.push_back(this);
 
 	bpp::CodeGen::CodeSegment result;
 
@@ -47,23 +48,21 @@ bpp::CodeGen::CodeSegment SystemMethod::generateCode(bpp::CodeGen::CodeGenState*
 	result.add_post_code("}\n");
 
 	state->current_method = nullptr;
+	state->function_and_method_stack.pop_back();
 	return result;
 }
 
-bpp::CodeGen::CodeSegment SystemMethod::generateInlineNewCode(bpp::CodeGen::CodeGenState* state, bool localize, const Object* obj) const {
+bpp::CodeGen::CodeSegment SystemMethod::generateInlineNewCode(
+	bpp::CodeGen::CodeGenState* state,
+	bool localize,
+	std::optional<std::string> requested_address
+) const {
 	bpp_assert(state != nullptr, "State pointer is null");
 	bpp_assert(type == Type::NEW, "System method type is not NEW");
 
-	if (!obj) {
-		const auto* cls = getContainingClass();
-		bpp_assert(cls != nullptr, "Containing class is null");
-		obj = cls->getThisPtr();
-		bpp_assert(obj != nullptr, "SystemMethod's containing class has no @this pointer");
-	}
+	std::string obj_address = "${__this}";
 
-	std::string obj_address = obj->getAddress();
-
-	if (obj_address == "__this") obj_address = "${__this}"; // TODO(@rail5): HACK. Special-casing the @this pointer to add encasement
+	if (requested_address) obj_address = *requested_address;
 
 	const auto* cls = getContainingClass();
 	bpp_assert(cls != nullptr, "Containing class is null");
@@ -82,14 +81,14 @@ bpp::CodeGen::CodeSegment SystemMethod::generateInlineNewCode(bpp::CodeGen::Code
 				default_value_code.add_main_code("=");
 			}
 
-			result.add_main_code(default_value_code.get_pre_code());
+			result.add_main_code(default_value_code.move_pre_code());
 
 			if (localize) result.add_main_code("local " + obj_address + dm->getAddress() + "\n");
 			result.add_main_code("local -n __ref=" + obj_address + dm->getAddress());
 			result.add_main_code("\n__ref");
-			result.add_main_code(default_value_code.get_main_code());
+			result.add_main_code(default_value_code.move_main_code());
 			result.add_main_code("\n");
-			result.add_main_code(default_value_code.get_post_code());
+			result.add_main_code(default_value_code.move_post_code());
 
 			continue;
 		}
@@ -100,12 +99,15 @@ bpp::CodeGen::CodeSegment SystemMethod::generateInlineNewCode(bpp::CodeGen::Code
 
 		const auto* dm_new_method = dm_cls->getMethod_UNSAFE("__new");
 		bpp_assert(dm_new_method != nullptr, "Class " + dm_cls->getName() + " has no __new method");
-		bpp_assert(dynamic_cast<const SystemMethod*>(dm_new_method) != nullptr, "Class " + dm_cls->getName() + " has a non-SystemMethod __new method");
+		bpp_assert(dm_new_method->is<SystemMethod>(), "Class " + dm_cls->getName() + " has a non-SystemMethod __new method");
 		const auto* dm_new_sys_method = static_cast<const SystemMethod*>(dm_new_method);
 
 		if (localize) {
 			// Recursively localize 'new' for the data member
-			result.absorb_all_to_main(dm_new_sys_method->generateInlineNewCode(state, localize, obj));
+			result.absorb_all_to_main(dm_new_sys_method->generateInlineNewCode(state, localize, requested_address));
+			// FIXME(@rail5): Cannot initialize dm at same address as outer object
+			// Address should be runtime determined, but still local
+			// Determinstic address should be a pointer to runtime-determined address
 		} else {
 			// If not localizing, call the __new method in a supershell, and assign its output to the datamember
 			result.add_main_code("printf -v \"" + obj_address + dm->getAddress() + "\" '%s' \"");
@@ -193,7 +195,7 @@ bpp::CodeGen::CodeSegment SystemMethod::generateDeleteCode(bpp::CodeGen::CodeGen
 
 PRETTYPRINT_IMPLEMENTATION(SystemMethod, {
 	std::string indent(indentation_level * PRETTYPRINT_INDENTATION_AMOUNT, ' ');
-	os << indent << "(SystemMethod " << name << ")\n";
+	os << indent << "(SystemMethod " << viewName() << ")\n";
 	return os;
 })
 

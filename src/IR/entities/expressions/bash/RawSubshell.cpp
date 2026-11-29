@@ -22,7 +22,7 @@ bpp::CodeGen::CodeSegment RawSubshell::generateCode(bpp::CodeGen::CodeGenState* 
 	result.add_main_code("unset __objectStack\n");
 	result.add_main_code("unset __loopFrames\n");
 	result.add_main_code("declare -a __scopeFrames\n");
-	result.absorb_all_to_main(createScopeFrame(state, false, false));
+	result.absorb_all_to_main(createScopeFrame(state, false));
 	result.absorb_all_to_main(CodeEntity::generateCode(state));
 	result.absorb_all_to_main(destroyScopeFrame(state));
 	result.add_main_code(")");

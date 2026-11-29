@@ -14,8 +14,7 @@ void DeleteStatement::setObjectToDelete(std::unique_ptr<ObjectReference> obj_ref
 	bpp_assert(obj_ref != nullptr, "Object reference is null");
 	bpp_assert(obj_ref->isPointer(), "Object reference is not a pointer");
 
-	delete_method_call = std::make_unique<ObjectReference>();
-	delete_method_call->setReferenceChain(obj_ref->getReferenceChain());
+	delete_method_call = std::move(obj_ref);
 	delete_method_call->addMethodCall_UNSAFE("__delete");
 	delete_method_call->setLvalue(true);
 }
@@ -35,7 +34,7 @@ bpp::CodeGen::CodeSegment DeleteStatement::generateCode(bpp::CodeGen::CodeGenSta
 PRETTYPRINT_IMPLEMENTATION(DeleteStatement, {
 	bpp_assert(delete_method_call != nullptr, "Delete method call is null");
 	std::string indent(indentation_level * PRETTYPRINT_INDENTATION_AMOUNT, ' ');
-	os << indent << "(DeleteStatement @delete \n";
+	os << indent << "(DeleteStatement @delete ";
 	ObjectReference::ReferenceChain reference_chain = delete_method_call->getReferenceChain();
 	reference_chain.removeMethod();
 	os << get_reference_chain_prettyprint_string(reference_chain)

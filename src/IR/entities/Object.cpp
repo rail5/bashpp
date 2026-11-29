@@ -12,7 +12,9 @@
 
 namespace bpp::IR {
 
-Object::Object(const std::string& name) : Components::Named(name) {}
+Object::Object(const std::string& name) : Components::Named(name) {
+	setAddressType(Components::Addressable::AddressType::SCOPEFRAME_RELATIVE);
+}
 
 Object::Object(const Object& other) : Entity(other), Components::Named(other), Components::Addressable(other),
 	m_is_pointer(other.m_is_pointer), type(other.type), copy_from(other.copy_from)
@@ -27,6 +29,39 @@ Object::Object(const Object& other) : Entity(other), Components::Named(other), C
 			initial_value = std::get<const CodeEntity*>(other.initial_value.value());
 		}
 	}
+	setAddressType(Components::Addressable::AddressType::SCOPEFRAME_RELATIVE);
+}
+
+Object::Object(Object&& other) noexcept
+	: Entity(std::move(other)),
+	Components::Named(std::move(other)),
+	Components::Addressable(std::move(other)),
+	m_is_pointer(other.m_is_pointer),
+	type(other.type),
+	initial_value(std::move(other.initial_value)),
+	copy_from(other.copy_from)
+{
+	if (initial_value && std::holds_alternative<std::unique_ptr<CodeEntity>>(initial_value.value())) {
+		std::get<std::unique_ptr<CodeEntity>>(initial_value.value())->reparent(this);
+	}
+}
+
+Object& Object::operator=(Object&& other) noexcept {
+	if (this == &other) return *this;
+
+	Entity::operator=(std::move(other));
+	Components::Named::operator=(std::move(other));
+	Components::Addressable::operator=(std::move(other));
+	m_is_pointer = other.m_is_pointer;
+	type = other.type;
+	initial_value = std::move(other.initial_value);
+	copy_from = other.copy_from;
+
+	if (initial_value && std::holds_alternative<std::unique_ptr<CodeEntity>>(initial_value.value())) {
+		std::get<std::unique_ptr<CodeEntity>>(initial_value.value())->reparent(this);
+	}
+
+	return *this;
 }
 
 void Object::setInitialValue(std::unique_ptr<CodeEntity> value) {
@@ -54,14 +89,11 @@ std::unique_ptr<CodeEntity> Object::releaseInitialValue() {
 }
 
 std::string Object::getAddress() const {
-	bpp_assert(type, "Object does not have a type");
-	bpp_assert(!name.empty(), "Object does not have a name");
+	bpp_assert(!viewName().empty(), "Object does not have a name");
 
-	std::string address = "bpp__";
-
-	if (m_is_pointer) address += "__ptr__";
-
-	address += type->getName() + "__" + name;
+	std::string address = "__";
+	if (m_is_pointer) address += "ptr__";
+	address += viewName();
 
 	return address;
 }
@@ -72,10 +104,10 @@ PRETTYPRINT_IMPLEMENTATION(Object, {
 	if (!type) {
 		os << "Primitive";
 	} else {
-		os << type->getName();
+		os << type->viewName();
 	}
 	if (m_is_pointer) os << "*";
-	os << " " << name;
+	os << " " << viewName();
 	if (initial_value.has_value()) {
 		os << "\n" << indent << "  =\n";
 		if (std::holds_alternative<std::unique_ptr<CodeEntity>>(initial_value.value())) {

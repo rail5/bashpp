@@ -16,8 +16,8 @@ namespace bpp::AST {
 
 template <>
 void Listener::enter(ConstructorDefinition* node) {
-	auto* current_class = dynamic_cast<bpp::IR::Class*>(entity_stack.top());
-	if (!current_class) error(node, "Constructor definition outside of class body");
+	if (!topmost_entity_is<bpp::IR::Class>()) error(node, "Constructor definition outside of class body");
+	auto* current_class = entity_stack.top_as<bpp::IR::Class>();
 
 	auto new_constructor = std::make_unique<bpp::IR::Method>("__constructor");
 	new_constructor->setScope(bpp::IR::VisibilityScope::PUBLIC);

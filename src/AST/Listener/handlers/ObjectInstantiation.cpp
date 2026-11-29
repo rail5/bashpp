@@ -110,7 +110,7 @@ void Listener::exit(ObjectInstantiation* node) {
 		current_code_entity->add(std::move(instantiation));
 
 		if (object->hasInitialValue()) {
-			bpp_assert(dynamic_cast<const bpp::IR::ValueAssignment*>(object->getInitialValue().value()), "Object initial value is not a ValueAssignment");
+			bpp_assert(object->getInitialValue().value()->is<bpp::IR::ValueAssignment>(), "Object initial value is not a ValueAssignment");
 			auto va = std::unique_ptr<bpp::IR::ValueAssignment>(static_cast<bpp::IR::ValueAssignment*>(object->releaseInitialValue().release()));
 			auto rvalue = va->releaseRvalueReference();
 
@@ -125,7 +125,7 @@ void Listener::exit(ObjectInstantiation* node) {
 		pointer_declaration->inherit(current_code_entity);
 		pointer_declaration->setPointer(object.get());
 		if (object->hasInitialValue()) {
-			bpp_assert(dynamic_cast<const bpp::IR::ValueAssignment*>(object->getInitialValue().value()), "Object initial value is not a ValueAssignment");
+			bpp_assert(object->getInitialValue().value()->is<bpp::IR::ValueAssignment>(), "Object initial value is not a ValueAssignment");
 			auto va = std::unique_ptr<bpp::IR::ValueAssignment>(static_cast<bpp::IR::ValueAssignment*>(object->releaseInitialValue().release()));
 			pointer_declaration->setInitialValue(std::move(va));
 		}

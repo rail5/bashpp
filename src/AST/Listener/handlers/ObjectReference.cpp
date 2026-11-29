@@ -87,19 +87,22 @@ void Listener::exit(ObjectReference* node) {
 	bpp_assert(topmost_entity_is<bpp::IR::CodeEntity>(), "ObjectReference node must be inside a code entity");
 	auto* current_code_entity = entity_stack.top_as<bpp::IR::CodeEntity>();
 
-	if (auto* object_assignment = dynamic_cast<bpp::IR::ObjectAssignment*>(current_code_entity)) {
+	if (current_code_entity->is<bpp::IR::ObjectAssignment>()) {
+		auto* object_assignment = static_cast<bpp::IR::ObjectAssignment*>(current_code_entity);
 		object_assignment->setLHS(std::move(reference_entity));
 		return;
 	}
 
-	if (auto* value_assignment = dynamic_cast<bpp::IR::ValueAssignment*>(current_code_entity)) {
+	if (current_code_entity->is<bpp::IR::ValueAssignment>()) {
+		auto* value_assignment = static_cast<bpp::IR::ValueAssignment*>(current_code_entity);
 		if (value_assignment->isLvalueNonprimitive() && reference_entity->isNonprimitive()) {
 			value_assignment->setRvalueReference(std::move(reference_entity));
 			return;
 		}
 	}
 
-	if (auto* delete_statement = dynamic_cast<bpp::IR::DeleteStatement*>(current_code_entity)) {
+	if (current_code_entity->is<bpp::IR::DeleteStatement>()) {
+		auto* delete_statement = static_cast<bpp::IR::DeleteStatement*>(current_code_entity);
 		if (!reference_entity->isPointer()) error(node, "@delete can only be used on pointers");
 		delete_statement->setObjectToDelete(std::move(reference_entity));
 		return;

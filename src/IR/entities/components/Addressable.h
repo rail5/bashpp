@@ -7,6 +7,7 @@
 #pragma once
 
 #include <string>
+#include <cstdint>
 
 namespace bpp::IR::Components {
 
@@ -23,6 +24,16 @@ namespace bpp::IR::Components {
 class Addressable {
 	public:
 		virtual std::string getAddress() const = 0;
+
+		enum class AddressType : std::uint8_t {
+			ABSOLUTE,             // Address is statically known and fixed
+			SCOPEFRAME_RELATIVE,  // Address is relative to a scope frame (e.g., local objects)
+			INSTANCE_RELATIVE,    // Address is relative to a class instance (e.g., data members)
+		};
+
+		AddressType getAddressType() const { return address_type; }
+	private:
+		AddressType address_type = AddressType::ABSOLUTE;
 	protected:
 		Addressable() = default;
 		~Addressable() = default;
@@ -30,6 +41,8 @@ class Addressable {
 		Addressable& operator=(const Addressable&) = default;
 		Addressable(Addressable&&) = default;
 		Addressable& operator=(Addressable&&) = default;
+
+		void setAddressType(AddressType type) { address_type = type; }
 };
 
 } // namespace bpp::IR::Components

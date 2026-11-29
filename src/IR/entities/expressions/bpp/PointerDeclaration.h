@@ -20,6 +20,13 @@ class PointerDeclaration : public Entity {
 		const Object* pointer = nullptr;
 		std::unique_ptr<ValueAssignment> initial_value;
 	public:
+		PointerDeclaration() = default;
+		~PointerDeclaration() override = default;
+		PointerDeclaration(const PointerDeclaration& other) = delete;
+		PointerDeclaration& operator=(const PointerDeclaration& other) = delete;
+		PointerDeclaration(PointerDeclaration&& other) = delete;
+		PointerDeclaration& operator=(PointerDeclaration&& other) = delete;
+
 		const Object* getPointer() const { return pointer; }
 		void setPointer(const Object* p) { pointer = p; }
 

@@ -23,6 +23,7 @@ bpp::CodeGen::CodeSegment ObjectAssignment::generateCode(bpp::CodeGen::CodeGenSt
 	bpp::CodeGen::CodeSegment nameref_assignment;
 	nameref_assignment.add_main_code("declare -n __ref="); // No need to check for state->should_declare_local(), 'declare' will automatically create a local variable if necessary
 	nameref_assignment.egalitarian_merge(lhs->generateCode(state));
+	nameref_assignment.add_main_code("\n");
 
 	result.absorb_all_to_pre(std::move(nameref_assignment));
 	result.add_pre_code("\n");

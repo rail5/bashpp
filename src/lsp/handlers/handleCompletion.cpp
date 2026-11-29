@@ -149,8 +149,16 @@ CompletionList bpp::LSP::BashppServer::handleDOTCompletion(const CompletionParam
 	const auto* referenced_entity = referenced_entities.back();
 
 	// Ensure that the referenced entity is a non-primitive object (@obj) or a class (e.g., @this/@super)
-	const auto* obj = dynamic_cast<const bpp::IR::Object*>(referenced_entity);
-	const auto* cls = dynamic_cast<const bpp::IR::Class*>(referenced_entity);
+	if (!referenced_entity) throw std::runtime_error("Referenced entity is null at position: (" + std::to_string(position.line) + ", " + std::to_string(position.character) + ") in URI: " + uri);
+	
+	const bpp::IR::Object* obj = nullptr;
+	const bpp::IR::Class* cls = nullptr;
+
+	if (referenced_entity->is<bpp::IR::Object>()) {
+		obj = static_cast<const bpp::IR::Object*>(referenced_entity);
+	} else if (referenced_entity->is<bpp::IR::Class>()) {
+		cls = static_cast<const bpp::IR::Class*>(referenced_entity);
+	}
 
 	const bpp::IR::Class* entity_class = nullptr;
 	std::string entity_name;

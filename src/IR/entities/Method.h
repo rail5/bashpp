@@ -74,7 +74,13 @@ class Method : public BashFunction, public Components::ClassMember {
 		bool f_points_to_parent_method = false;
 	public:
 		Method() = delete;
+		~Method() override = default;
 		explicit Method(const std::string& name) : BashFunction(name) {}
+		Method(Method&& other) noexcept;
+		Method& operator=(Method&& other) noexcept;
+		Method(const Method& other) = delete;
+		Method& operator=(const Method& other) = delete;
+
 
 		/**
 		 * @brief Create a new Method that is inherited (and not overridden) from a parent method.

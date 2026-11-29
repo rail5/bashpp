@@ -65,12 +65,12 @@ bpp::CodeGen::CodeSegment ObjectInstantiation::stackLikeInstantiation(bpp::CodeG
 	auto* new_method = type->getMethod_UNSAFE("__new");
 
 	bpp_assert(!stackLikeObject->isPrimitive(), "Object is primitive");
-	auto requested_address = stackLikeObject->getAddress();
+	auto requested_address = getCompleteAddressForObject(stackLikeObject, state);
 
 	if (state->should_localize_object_instantiation()) {
-		bpp_assert(dynamic_cast<const Builtins::SystemMethod*>(new_method) != nullptr, "Class " + type->getName() + " has a non-SystemMethod __new method");
+		bpp_assert(new_method && new_method->is<Builtins::SystemMethod>(), "Class " + type->getName() + " has a non-SystemMethod __new method");
 		const auto* new_sys_method = static_cast<const Builtins::SystemMethod*>(new_method);
-		result.egalitarian_merge(new_sys_method->generateInlineNewCode(state, true, stackLikeObject));
+		result.egalitarian_merge(new_sys_method->generateInlineNewCode(state, true, getCompleteAddressForObject(stackLikeObject, state)));
 	} else {
 		result.add_main_code(new_method->getAddress() + " " + requested_address + " >/dev/null\n");
 	}

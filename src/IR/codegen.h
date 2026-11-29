@@ -7,8 +7,9 @@
 #pragma once
 
 #include <string>
-#include <vector>
+#include <deque>
 #include <unordered_set>
+#include <vector>
 #include <iterator>
 
 #include <IR/bpp.h>
@@ -42,11 +43,11 @@ namespace bpp::CodeGen {
 class CodeSegment {
 	private:
 		/// The code that should be executed before the main code of this segment (e.g., allocation of temporary variables)
-		std::vector<std::string> pre_code;
+		std::deque<std::string> pre_code;
 		/// The main code of this segment: i.e., the code that the caller is interested in executing
-		std::vector<std::string> main_code;
+		std::deque<std::string> main_code;
 		/// The code that should be executed after the main code of this segment (e.g., deallocation of temporary variables)
-		std::vector<std::string> post_code;
+		std::deque<std::string> post_code;
 	public:
 		// Moves: preferred
 		// Use wherever possible, to avoid unnecessary copies of code segments
@@ -54,9 +55,9 @@ class CodeSegment {
 		void add_main_code(std::string&& code) { main_code.push_back(std::move(code)); }
 		void add_post_code(std::string&& code) { post_code.push_back(std::move(code)); }
 
-		void add_pre_code(std::vector<std::string>&& code)  { pre_code.insert(pre_code.end(),   std::make_move_iterator(code.begin()), std::make_move_iterator(code.end())); }
-		void add_main_code(std::vector<std::string>&& code) { main_code.insert(main_code.end(), std::make_move_iterator(code.begin()), std::make_move_iterator(code.end())); }
-		void add_post_code(std::vector<std::string>&& code) { post_code.insert(post_code.end(), std::make_move_iterator(code.begin()), std::make_move_iterator(code.end())); }
+		void add_pre_code(std::deque<std::string>&& code)  { pre_code.insert(pre_code.end(),   std::make_move_iterator(code.begin()), std::make_move_iterator(code.end())); }
+		void add_main_code(std::deque<std::string>&& code) { main_code.insert(main_code.end(), std::make_move_iterator(code.begin()), std::make_move_iterator(code.end())); }
+		void add_post_code(std::deque<std::string>&& code) { post_code.insert(post_code.end(), std::make_move_iterator(code.begin()), std::make_move_iterator(code.end())); }
 
 		// Copies
 		// Use only when necessary (e.g., copying code from const entities)
@@ -64,9 +65,9 @@ class CodeSegment {
 		void copy_to_main_code(const std::string& code) { main_code.push_back(code); }
 		void copy_to_post_code(const std::string& code) { post_code.push_back(code); }
 
-		void copy_to_pre_code(const std::vector<std::string>& code)  { pre_code.insert(pre_code.end(),   code.begin(), code.end()); }
-		void copy_to_main_code(const std::vector<std::string>& code) { main_code.insert(main_code.end(), code.begin(), code.end()); }
-		void copy_to_post_code(const std::vector<std::string>& code) { post_code.insert(post_code.end(), code.begin(), code.end()); }
+		void copy_to_pre_code(const std::deque<std::string>& code)  { pre_code.insert(pre_code.end(),   code.begin(), code.end()); }
+		void copy_to_main_code(const std::deque<std::string>& code) { main_code.insert(main_code.end(), code.begin(), code.end()); }
+		void copy_to_post_code(const std::deque<std::string>& code) { post_code.insert(post_code.end(), code.begin(), code.end()); }
 
 		/**
 		 * @brief Absorb all code from another CodeSegment into the main code of this segment
@@ -141,9 +142,12 @@ class CodeSegment {
 			pre_code.clear();
 		}
 
-		std::vector<std::string> get_pre_code() const { return pre_code; }
-		std::vector<std::string> get_main_code() const { return main_code; }
-		std::vector<std::string> get_post_code() const { return post_code; }
+		const std::deque<std::string>& get_pre_code() const { return pre_code; }
+		const std::deque<std::string>& get_main_code() const { return main_code; }
+		const std::deque<std::string>& get_post_code() const { return post_code; }
+		std::deque<std::string>&& move_pre_code() { return std::move(pre_code); }
+		std::deque<std::string>&& move_main_code() { return std::move(main_code); }
+		std::deque<std::string>&& move_post_code() { return std::move(post_code); }
 
 		void move_pre_code(bpp::CodeGen::OutputStream& os, bool flush) {
 			for (auto& part : pre_code) os << std::move(part);
@@ -177,35 +181,40 @@ struct CodeGenState {
 	BashVersion target_bash_version{5, 2};
 	const bpp::IR::Method* current_method = nullptr;
 	const bpp::IR::Class* current_class = nullptr;
-	std::uint64_t nested_bash_function_depth = 0;
 	std::uint64_t nested_supershell_depth = 0;
 	std::uint64_t nested_subshell_depth = 0;
 	std::uint64_t nested_loop_depth = 0;
-	std::uint64_t dynamic_cast_counter = 0;
-	std::uint64_t supershell_counter = 0;
-	std::uint64_t typeof_counter = 0;
+	std::uint64_t temporary_counter = 0;
 	bool requires_repeat_function = false;
 	bool requires_supershell_function = false;
 	bool requires_global_object_stack = false;
 	bool requires_vtable_lookup_function = false;
 	bool requires_dynamic_cast_function = false;
 	bool requires_typeof_function = false;
-	std::unordered_set<const bpp::IR::CodeEntity*> scope_frames;
+	std::unordered_set<const bpp::IR::Entity*> scope_frames;
+	std::vector<const bpp::IR::BashFunction*> function_and_method_stack;
 
 	bool in_class() const { return current_class != nullptr; }
 	bool in_method() const { return current_method != nullptr; }
 
 	bool should_declare_local() const {
-		return in_class() || in_method() || nested_bash_function_depth > 0;
+		return in_class() || function_and_method_stack.size() > 0;
 	}
 
 	bool should_localize_object_instantiation() const {
 		return should_declare_local() && nested_supershell_depth == 0;
 	}
 
-	bool has_scope_frame(const bpp::IR::CodeEntity* entity) const {
+	bool has_scope_frame(const bpp::IR::Entity* entity) const {
 		return scope_frames.contains(entity);
 	}
+
+	const bpp::IR::BashFunction* latest_function_or_method() {
+		if (function_and_method_stack.empty()) return nullptr;
+		return function_and_method_stack.back();
+	}
+
+	std::uint64_t get_new_temporary() { return temporary_counter++; }
 };
 
 } // namespace bpp::CodeGen

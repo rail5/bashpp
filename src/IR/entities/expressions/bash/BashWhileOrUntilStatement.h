@@ -17,6 +17,13 @@ class BashWhileOrUntilStatement : public CodeEntity {
 		bool is_until = false;
 		std::unique_ptr<StringType> condition;
 	public:
+		BashWhileOrUntilStatement() = default;
+		~BashWhileOrUntilStatement() override = default;
+		BashWhileOrUntilStatement(const BashWhileOrUntilStatement& other) = delete;
+		BashWhileOrUntilStatement& operator=(const BashWhileOrUntilStatement& other) = delete;
+		BashWhileOrUntilStatement(BashWhileOrUntilStatement&& other) = delete;
+		BashWhileOrUntilStatement& operator=(BashWhileOrUntilStatement&& other) = delete;
+
 		bool isUntil() const { return is_until; }
 		void setIsUntil(bool until) { is_until = until; }
 		const StringType* getCondition() const { return condition.get(); }

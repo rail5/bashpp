@@ -72,7 +72,7 @@ class EntityStack {
 		template <class T>
 		bool top_is() const {
 			if (stack.empty()) return false;
-			return dynamic_cast<T*>(stack.back().get()) != nullptr;
+			return stack.back()->is<T>();
 		}
 
 		bool empty() const { return stack.empty(); }

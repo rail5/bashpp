@@ -34,6 +34,13 @@ class BashIfBranch : public CodeEntity {
 		bool root_branch = false;
 		std::optional<std::unique_ptr<BashIfCondition>> condition = std::nullopt;
 	public:
+		BashIfBranch() = default;
+		~BashIfBranch() override = default;
+		BashIfBranch(const BashIfBranch& other) = delete;
+		BashIfBranch& operator=(const BashIfBranch& other) = delete;
+		BashIfBranch(BashIfBranch&& other) = delete;
+		BashIfBranch& operator=(BashIfBranch&& other) = delete;
+
 		void setIsRoot(bool is_root) { root_branch = is_root; }
 		bool isRoot() const { return root_branch; }
 		void setCondition(std::unique_ptr<BashIfCondition> cond) { condition = std::move(cond); }
@@ -51,6 +58,13 @@ class BashIfStatement : public Entity {
 	private:
 		std::vector<std::unique_ptr<BashIfBranch>> branches;
 	public:
+		BashIfStatement() = default;
+		~BashIfStatement() override = default;
+		BashIfStatement(const BashIfStatement& other) = delete;
+		BashIfStatement& operator=(const BashIfStatement& other) = delete;
+		BashIfStatement(BashIfStatement&& other) = delete;
+		BashIfStatement& operator=(BashIfStatement&& other) = delete;
+
 		void addBranch(std::unique_ptr<BashIfBranch> branch) { branches.push_back(std::move(branch)); }
 		const std::vector<std::unique_ptr<BashIfBranch>>& getBranches() const { return branches; }
 

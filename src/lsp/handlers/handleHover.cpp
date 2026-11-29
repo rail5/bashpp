@@ -61,7 +61,8 @@ GenericResponseMessage bpp::LSP::BashppServer::handleHover(const GenericRequestM
 
 	// First, determine what kind of entity it is
 
-	if (const auto* datamember = dynamic_cast<const bpp::IR::DataMember*>(entity)) {
+	if (entity->is<bpp::IR::DataMember>()) {
+		const auto* datamember = static_cast<const bpp::IR::DataMember*>(entity);
 		label = "Data Member `" + datamember->getName() + "`";
 		// If it's a data member, display [@ClassName[*]] @ContainingClass.dataMemberName
 		if (datamember->getType() != nullptr) {
@@ -100,7 +101,8 @@ GenericResponseMessage bpp::LSP::BashppServer::handleHover(const GenericRequestM
 				if (ancestor_class) explanation += "\n\nFirst defined in class `" + ancestor_class->getName() + "`";
 			}
 		}
-	} else if (const auto* obj = dynamic_cast<const bpp::IR::Object*>(entity)) {
+	} else if (entity->is<bpp::IR::Object>()) {
+		const auto* obj = static_cast<const bpp::IR::Object*>(entity);
 		// If it's an object (but not a data member), display @ClassName[*] objectName
 		if (obj->getType() != nullptr) {
 			label = "Object `" + obj->getName() + "`";
@@ -116,7 +118,8 @@ GenericResponseMessage bpp::LSP::BashppServer::handleHover(const GenericRequestM
 			explanation = "Type: primitive";
 			code_snippet = "$" + obj->getName();
 		}
-	} else if (const auto* method = dynamic_cast<const bpp::IR::Method*>(entity)) {
+	} else if (entity->is<bpp::IR::Method>()) {
+		const auto* method = static_cast<const bpp::IR::Method*>(entity);
 		// If it's a method, display [@virtual] {@public | @private | @protected} @method @ClassName.methodName [parameter list]
 		label = "Method `" + method->getName() + "`";
 		if (method->isVirtual()) code_snippet = "@virtual ";
@@ -171,7 +174,8 @@ GenericResponseMessage bpp::LSP::BashppServer::handleHover(const GenericRequestM
 				if (ancestor_class) explanation += "\n\nFirst defined in class `" + ancestor_class->getName() + "`";
 			}
 		}
-	} else if (const auto* cls = dynamic_cast<const bpp::IR::Class*>(entity)) {
+	} else if (entity->is<bpp::IR::Class>()) {
+		const auto* cls = static_cast<const bpp::IR::Class*>(entity);
 		// If it's a class, display @class ClassName : ParentClass
 		label = "Class `" + cls->getName() + "`";
 
@@ -181,7 +185,8 @@ GenericResponseMessage bpp::LSP::BashppServer::handleHover(const GenericRequestM
 		code_snippet = "@class " + cls->getName();
 		const auto* parent = cls->getParentClass();
 		if (parent) code_snippet += " : " + parent->getName();
-	} else if (const auto* include_statement = dynamic_cast<const bpp::IR::IncludeStatement*>(entity)) {
+	} else if (entity->is<bpp::IR::IncludeStatement>()) {
+		const auto* include_statement = static_cast<const bpp::IR::IncludeStatement*>(entity);
 		const auto& file_path = include_statement->getIncludedFilePath();
 		label = "File `" + file_path.filename().string() + "`";
 		explanation = "`" + file_path.string() + "`";

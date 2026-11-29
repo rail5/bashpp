@@ -19,8 +19,6 @@
 
 namespace bpp::AST {
 
-class Block; // forward decl.
-
 /**
  * @class ASTNode
  * @brief The base class for all non-terminal nodes in the Bash++ AST.

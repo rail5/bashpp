@@ -35,6 +35,12 @@ class CodeEntity : public Entity {
 		/// The children of this node in the entity tree
 		std::vector<RawCodeOrOwnedEntity> children;
 	public:
+		CodeEntity() = default;
+		~CodeEntity() override = default;
+		CodeEntity(const CodeEntity& other) = delete;
+		CodeEntity& operator=(const CodeEntity& other) = delete;
+		CodeEntity(CodeEntity&& other) noexcept;
+		CodeEntity& operator=(CodeEntity&& other) noexcept;
 		const std::vector<RawCodeOrOwnedEntity>& getChildren() const { return children; }
 
 		/**
@@ -98,9 +104,6 @@ class CodeEntity : public Entity {
 		 * @brief Create a new scope frame for this code entity, which will be destroyed when the code entity is exited.
 		 *
 		 * A scope frame is only created if this code entity has local objects, or if `force` is true.
-		 * If `isolate_scope` is true, the scope frame will be created in an isolated (local) scope-frame stack,
-		 * separate to the global scope-frame stack used by the program. This totally eliminates the possibility
-		 * of accidental interference between the scope frames of this code entity and those of enclosing code entities.
 		 *
 		 *
 		 * Why would we want to "force" a scope frame to be created, even if there are no objects to manage?
@@ -155,11 +158,10 @@ class CodeEntity : public Entity {
 		 * This kind of baggage is pretty annoying. These cases are the only ones where we need comments to be this long.
 		 *
 		 * @param state 
-		 * @param isolate_scope Whether to create the scope frame in an isolated (local) scope-frame stack, separate to the global scope-frame stack used by the program
 		 * @param force Whether to force the creation of a scope frame even if this code entity has no local objects
 		 * @return bpp::CodeGen::CodeSegment The code segment which creates the scope frame
 		 */
-		bpp::CodeGen::CodeSegment createScopeFrame(bpp::CodeGen::CodeGenState* state, bool isolate_scope, bool force) const;
+		bpp::CodeGen::CodeSegment createScopeFrame(bpp::CodeGen::CodeGenState* state, bool force) const;
 
 		/**
 		 * @brief Destroy the scope frame for this code entity, if it has one.

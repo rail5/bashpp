@@ -16,8 +16,7 @@ bpp::CodeGen::CodeSegment TypeofExpression::generateCode(bpp::CodeGen::CodeGenSt
 	state->requires_typeof_function = true;
 
 	bpp::CodeGen::CodeSegment result;
-	const std::string typeof_output_variable = "__typeofO" + std::to_string(state->typeof_counter);
-	state->typeof_counter++;
+	const std::string typeof_output_variable = "__typeofO" + std::to_string(state->get_new_temporary());
 
 	if (state->should_declare_local()) result.add_pre_code("local " + typeof_output_variable + "\n");
 
@@ -29,6 +28,7 @@ bpp::CodeGen::CodeSegment TypeofExpression::generateCode(bpp::CodeGen::CodeGenSt
 
 	result.add_main_code("${" + typeof_output_variable + "}"); // substitute the result of the @typeof expression
 	result.add_post_code("unset " + typeof_output_variable + "\n"); // clean up the temporary variable which held the result of the @typeof expression
+
 	return result;
 }
 

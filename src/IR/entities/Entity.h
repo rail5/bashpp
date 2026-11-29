@@ -46,6 +46,10 @@ class Entity {
 		Entity(Entity&& other) noexcept = default;
 		Entity& operator=(Entity&& other) noexcept = default;
 
+		template <typename T>
+		requires std::derived_from<T, Entity>
+		bool is() const { return dynamic_cast<const T*>(this); }
+
 		virtual const Class* getContainingClass() const { return containing_class; }
 		void setContainingClass(const Class* containing_class) { this->containing_class = containing_class; }
 
@@ -106,6 +110,8 @@ class Entity {
 
 		virtual std::size_t getNumberOfKnownObjects() const;
 		virtual std::size_t getNumberOfKnownClasses() const;
+
+		std::string getCompleteAddressForObject(const Object* object, const bpp::CodeGen::CodeGenState* state) const;
 
 		virtual bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* /*state*/) const { return {}; }
 

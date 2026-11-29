@@ -12,7 +12,9 @@
 
 namespace bpp::IR {
 
-DataMember::DataMember(const std::string& name) : Object(name) {}
+DataMember::DataMember(const std::string& name) : Object(name) {
+	setAddressType(Components::Addressable::AddressType::INSTANCE_RELATIVE);
+}
 
 PRETTYPRINT_IMPLEMENTATION(DataMember, {
 	std::string indent(indentation_level * PRETTYPRINT_INDENTATION_AMOUNT, ' ');

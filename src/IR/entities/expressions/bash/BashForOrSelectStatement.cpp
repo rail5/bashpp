@@ -22,7 +22,7 @@ bpp::CodeGen::CodeSegment BashForOrSelectStatement::generateCode(bpp::CodeGen::C
 	result.egalitarian_merge(in_condition->generateCode(state));
 	result.add_main_code("; do\n");
 
-	result.absorb_all_to_main(createScopeFrame(state, false, true));
+	result.absorb_all_to_main(createScopeFrame(state, true));
 	result.absorb_all_to_main(markLoopFrame(state));
 
 	result.absorb_all_to_main(CodeEntity::generateCode(state));

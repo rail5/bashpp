@@ -21,9 +21,10 @@ namespace bpp::IR::Components {
  * Any entity which is named is also referenceable.
  */
 class Named : public Referenceable {
-	protected:
+	private:
 		std::string name;
 
+	protected:
 		explicit Named(const std::string& name) : name(name) {}
 		~Named() = default;
 		Named(const Named& other) = default;

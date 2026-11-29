@@ -25,22 +25,22 @@ bpp::CodeGen::CodeSegment BashFunction::generateCode(bpp::CodeGen::CodeGenState*
 	bpp_assert(state != nullptr, "State pointer is null");
 	bpp::CodeGen::CodeSegment code;
 
-	state->nested_bash_function_depth++;
+	state->function_and_method_stack.push_back(this);
 
-	code.add_pre_code(name + "() {\n");
-	code.absorb_all_to_pre(createScopeFrame(state, true, false));
+	code.add_pre_code(getAddress() + "() {\n");
+	code.absorb_all_to_pre(createScopeFrame(state, false));
 	code.egalitarian_merge(CodeEntity::generateCode(state));
 	code.absorb_all_to_main(destroyScopeFrame(state));
 	code.add_post_code("}\n");
 
-	state->nested_bash_function_depth--;
+	state->function_and_method_stack.pop_back();
 
 	return code;
 }
 
 PRETTYPRINT_IMPLEMENTATION(BashFunction, {
 	std::string indent(indentation_level * PRETTYPRINT_INDENTATION_AMOUNT, ' ');
-	os << indent << "(BashFunction: " << name << "\n";
+	os << indent << "(BashFunction: " << viewName() << "\n";
 	CodeEntity::prettyPrint(os, indentation_level + 1);
 	os << indent << ")\n";
 	return os;

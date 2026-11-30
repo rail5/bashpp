@@ -50,3 +50,67 @@ i=0
 echo @obj.member # "global value"
 echo @global_ptr.member # "global value"
 # Verifies that @obj's data was not overwritten by the dynamically-shadowing method-local @obj in @Example2.doSomething
+
+@class Example3 {
+	@private @method A {
+		@Object iobj
+		@iobj.member="A value"
+		echo "Value inside A: @iobj.member"
+	}
+
+	@public @method B {
+		@Object iobj
+		@iobj.member="B value"
+		echo "Value inside B: @iobj.member"
+		@this.A
+		echo "Value inside B after A: @iobj.member"
+	}
+
+	@private @method C {
+		echo @(@Object iobj) >/dev/null # Instantiate inside a supershell
+		@iobj.member="C value"
+		echo "Value inside C: @iobj.member"
+	}
+
+	@public @method D {
+		@Object iobj
+		@iobj.member="D value"
+		echo "Value inside D: @iobj.member"
+		@this.C
+		echo "Value inside D after C: @iobj.member"
+	}
+
+	@public @method E {
+		echo @(@Object iobj) >/dev/null # Instantiate inside a supershell
+		@iobj.member="E value"
+		echo "Value inside E: @iobj.member"
+		@this.A
+		echo "Value inside E after A: @iobj.member"
+	}
+
+	@public @method F {
+		echo @(@Object iobj) >/dev/null # Instantiate inside a supershell
+		@iobj.member="F value"
+		echo "Value inside F: @iobj.member"
+		@this.C
+		echo "Value inside F after C: @iobj.member"
+	}
+}
+
+@Example3 ex3
+@ex3.B
+# "Value inside B: B value"
+# "Value inside A: A value"
+# "Value inside B after A: B value"
+@ex3.D
+# "Value inside D: D value"
+# "Value inside C: C value"
+# "Value inside D after C: D value"
+@ex3.E
+# "Value inside E: E value"
+# "Value inside A: A value"
+# "Value inside E after A: E value"
+@ex3.F
+# "Value inside F: F value"
+# "Value inside C: C value"
+# "Value inside F after C: F value"

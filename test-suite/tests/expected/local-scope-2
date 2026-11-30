@@ -6,3 +6,15 @@ method-local value
 global value
 global value
 global value
+Value inside B: B value
+Value inside A: A value
+Value inside B after A: B value
+Value inside D: D value
+Value inside C: C value
+Value inside D after C: D value
+Value inside E: E value
+Value inside A: A value
+Value inside E after A: E value
+Value inside F: F value
+Value inside C: C value
+Value inside F after C: F value

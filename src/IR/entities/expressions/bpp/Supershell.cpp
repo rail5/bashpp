@@ -12,7 +12,11 @@
 namespace bpp::IR {
 
 bpp::CodeGen::CodeSegment Supershell::generateCode(bpp::CodeGen::CodeGenState* state) const {
-	return Supershell::wrap(state, StringType::generateCode(state));
+	bpp_assert(state != nullptr, "State pointer is null");
+	state->nested_supershell_depth++;
+	auto supershell_body = StringType::generateCode(state);
+	state->nested_supershell_depth--;
+	return Supershell::wrap(state, std::move(supershell_body));
 }
 
 bpp::CodeGen::CodeSegment Supershell::wrap(bpp::CodeGen::CodeGenState* state, std::string&& supershell_body) {

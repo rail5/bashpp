@@ -57,7 +57,7 @@ bpp::CodeGen::CodeSegment ObjectReference::generateCode(bpp::CodeGen::CodeGenSta
 	auto get_temporary = [&temporary, &result, state]() -> const std::string& {
 		if (!temporary.has_value()) {
 			temporary = "__ref" + std::to_string(state->get_new_temporary());
-			result.add_post_code("unset -n " + *temporary + "\n");
+			result.add_post_code("\nunset -n " + *temporary + "\n");
 		}
 
 		return *temporary;
@@ -98,7 +98,7 @@ bpp::CodeGen::CodeSegment ObjectReference::generateCode(bpp::CodeGen::CodeGenSta
 			call.add_pre_code(
 				std::format("bpp____vTable_lookup {} {} __func\n", refString, method->getName())
 			);
-			call.add_main_code("${__func} " + refString + "\n");
+			call.add_main_code("${__func} " + refString);
 			state->requires_vtable_lookup_function = true;
 		} else {
 			call.add_main_code(method->getAddress() + " " + refString);

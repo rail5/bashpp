@@ -17,11 +17,13 @@ namespace bpp::IR {
  * The pattern to be matched is stored in an associated StringType entity,
  * the action to be taken in the event that the pattern is matched is stored in the children of this entity.
  */
-class BashCasePattern : public StringType {
+class BashCasePattern : public StringTypeLocalScope {
 	private:
 		std::unique_ptr<StringType> pattern_header;
+		RawCode pattern_delimiter; // Can be either: ";;", ";&", or ";;&"
 	public:
-		BashCasePattern() = default;
+		BashCasePattern() = delete;
+		explicit BashCasePattern(const RawCode& delimiter) : pattern_delimiter(delimiter) {}
 		~BashCasePattern() override = default;
 		BashCasePattern(const BashCasePattern& other) = delete;
 		BashCasePattern& operator=(const BashCasePattern& other) = delete;

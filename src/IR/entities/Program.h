@@ -27,7 +27,7 @@ namespace bpp::IR {
 /**
  * @brief The root node of the entity tree, representing the entire Bash++ program
  */
-class Program final : public CodeEntity {
+class Program final : public LocalScope {
 	private:
 		OwnedEntityList<Class> classes;
 

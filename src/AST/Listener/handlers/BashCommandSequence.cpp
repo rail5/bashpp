@@ -39,7 +39,6 @@ void Listener::exit(BashPipeline* /*node*/) {
 
 	bpp_assert(topmost_entity_is<bpp::IR::CodeEntity>(), "Topmost entity on stack is not a CodeEntity");
 	auto* current_entity = entity_stack.top_as<bpp::IR::CodeEntity>();
-	current_entity->adoptObjectsOf(pipeline_entity.get());
 	current_entity->add(std::move(pipeline_entity));
 }
 
@@ -60,7 +59,6 @@ void Listener::exit(BashCommandSequence* /*node*/) {
 
 	bpp_assert(topmost_entity_is<bpp::IR::CodeEntity>(), "Topmost entity on stack is not a CodeEntity");
 	auto* current_code_entity = entity_stack.top_as<bpp::IR::CodeEntity>();
-	current_code_entity->adoptObjectsOf(command_sequence_entity.get());
 	current_code_entity->add(std::move(command_sequence_entity));
 }
 

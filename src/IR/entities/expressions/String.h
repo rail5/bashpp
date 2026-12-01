@@ -24,4 +24,16 @@ class StringType : public CodeEntity {
 		PRETTYPRINT_OVERRIDE();
 };
 
+/**
+ * @brief A StringType code entity which is also a LocalScope, i.e., it has its own local objects and requires a scope frame to be created when generating code.
+ *
+ * This is a much rarer case, but does happen.
+ */
+class StringTypeLocalScope : public LocalScope {
+	public:
+		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;
+
+		PRETTYPRINT_OVERRIDE();
+};
+
 } // namespace bpp::IR

@@ -6,7 +6,7 @@
 
 #include <AST/Listener/Listener.h>
 
-#include <IR/entities/expressions/String.h>
+#include <IR/entities/expressions/bash/ProcessSubstitution.h>
 
 #include <error/InternalError.h>
 
@@ -17,20 +17,16 @@ void Listener::enter(ProcessSubstitution* node) {
 	bpp_assert(topmost_entity_is<bpp::IR::CodeEntity>(), "Topmost entity is not a CodeEntity");
 	auto* current_code_entity = entity_stack.top_as<bpp::IR::CodeEntity>();
 
-	auto process_substitution_entity = std::make_unique<bpp::IR::StringType>();
+	auto process_substitution_entity = std::make_unique<bpp::IR::ProcessSubstitution>(node->SUBSTITUTIONSTART());
 	process_substitution_entity->inherit(current_code_entity);
-
-	process_substitution_entity->add(node->SUBSTITUTIONSTART());
 
 	entity_stack.push(std::move(process_substitution_entity));
 }
 
 template <>
 void Listener::exit(ProcessSubstitution* /*node*/) {
-	bpp_assert(topmost_entity_is<bpp::IR::StringType>(), "Topmost entity is not a StringType");
-	auto process_substitution_entity = entity_stack.pop_as<bpp::IR::StringType>();
-
-	process_substitution_entity->add(")"); // All process substitutions end with a closing parenthesis
+	bpp_assert(topmost_entity_is<bpp::IR::ProcessSubstitution>(), "Topmost entity is not a ProcessSubstitution");
+	auto process_substitution_entity = entity_stack.pop_as<bpp::IR::ProcessSubstitution>();
 
 	bpp_assert(topmost_entity_is<bpp::IR::CodeEntity>(), "Topmost entity is not a CodeEntity");
 	auto* current_code_entity = entity_stack.top_as<bpp::IR::CodeEntity>();

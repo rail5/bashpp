@@ -33,7 +33,6 @@ void Listener::exit(DynamicCast* /*node*/) {
 	bpp_assert(topmost_entity_is<bpp::IR::CodeEntity>(), "Topmost entity is not a CodeEntity");
 	auto* current_code_entity = entity_stack.top_as<bpp::IR::CodeEntity>();
 
-	current_code_entity->adoptObjectsOf(dynamic_cast_entity.get());
 	current_code_entity->add(std::move(dynamic_cast_entity));
 }
 
@@ -54,8 +53,6 @@ void Listener::exit(DynamicCastTarget* node) {
 
 	bpp_assert(topmost_entity_is<bpp::IR::DynamicCast>(), "Topmost entity is not a DynamicCast");
 	auto* dynamic_cast_entity = entity_stack.top_as<bpp::IR::DynamicCast>();
-
-	dynamic_cast_entity->adoptObjectsOf(target_type_entity.get());
 
 	// What kind of input did we receive for the target type?
 	if (node->TARGETTYPE().has_value()) {

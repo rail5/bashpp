@@ -29,7 +29,7 @@ namespace bpp::IR {
  * If you want access to objects owned by a parent entity, you must pass them as arguments to the callable entity.
  * In the case of Methods, this is done automatically by the implicit `this` pointer argument.
  */
-class BashFunction : public CodeEntity, public Components::Named, public Components::Addressable {
+class BashFunction : public LocalScope, public Components::Named, public Components::Addressable {
 	public:
 		BashFunction() = delete;
 		explicit BashFunction(const std::string& name) : Components::Named(name) {

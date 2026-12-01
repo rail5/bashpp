@@ -17,7 +17,8 @@ bpp::CodeGen::CodeSegment BashCasePattern::generateCode(bpp::CodeGen::CodeGenSta
 	bpp::CodeGen::CodeSegment result;
 	result.egalitarian_merge(pattern_header->generateCode(state));
 	result.add_main_code(")\n");
-	result.absorb_all_to_main(CodeEntity::generateCode(state));
+	result.absorb_all_to_main(StringTypeLocalScope::generateCode(state));
+	result.add_main_code("\n" + pattern_delimiter + "\n");
 	return result;
 }
 
@@ -25,7 +26,7 @@ PRETTYPRINT_IMPLEMENTATION(BashCasePattern, {
 	std::string indent(indentation_level * PRETTYPRINT_INDENTATION_AMOUNT, ' ');
 	os << indent << "(BashCasePattern\n";
 	if (pattern_header) pattern_header->prettyPrint(os, indentation_level + 1);
-	StringType::prettyPrint(os, indentation_level + 2);
+	StringTypeLocalScope::prettyPrint(os, indentation_level + 2);
 	os << indent << ")\n";
 	return os;
 });

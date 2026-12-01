@@ -20,7 +20,7 @@ namespace bpp::IR {
  * E.g., in `if true; then ...`, the BashIfCondition is `true`
  * Or, in `if [[ $x -gt 5 ]]; then ...`, the BashIfCondition is `[[ $x -gt 5 ]]`
  */
-class BashIfCondition : public StringType {
+class BashIfCondition : public StringTypeLocalScope {
 	public:
 		PRETTYPRINT_OVERRIDE();
 };
@@ -29,7 +29,7 @@ class BashIfCondition : public StringType {
  * @brief A branch of an if statement: a condition to check, and the code to execute if that condition is true
  * If this branch is an "else" branch, it need not have a condition (although it *can* have one, as an "elif" branch)
  */
-class BashIfBranch : public CodeEntity {
+class BashIfBranch : public LocalScope {
 	private:
 		bool root_branch = false;
 		std::optional<std::unique_ptr<BashIfCondition>> condition = std::nullopt;

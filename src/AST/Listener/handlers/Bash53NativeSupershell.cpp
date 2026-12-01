@@ -40,7 +40,6 @@ void Listener::exit(Bash53NativeSupershell* /*node*/) {
 
 	bpp_assert(topmost_entity_is<bpp::IR::CodeEntity>(), "Topmost entity is not a CodeEntity");
 	auto* current_code_entity = entity_stack.top_as<bpp::IR::CodeEntity>();
-	current_code_entity->adoptObjectsOf(b53_supershell_entity.get());
 	current_code_entity->add(std::move(b53_supershell_entity));
 }
 

@@ -18,7 +18,7 @@ bpp::CodeGen::CodeSegment SubshellSubstitution::generateCode(bpp::CodeGen::CodeG
 	result.add_main_code("$(");
 	if (is_cat_replacement) {
 		// egliatarian_merge places the pre-code before the main code, and the post-code after the main code
-		result.egalitarian_merge(StringType::generateCode(state));
+		result.egalitarian_merge(StringTypeLocalScope::generateCode(state));
 	} else {
 		// otherwise, place all of it inside the main code
 
@@ -28,9 +28,7 @@ bpp::CodeGen::CodeSegment SubshellSubstitution::generateCode(bpp::CodeGen::CodeG
 		result.add_main_code("unset __objectStack\n");
 		result.add_main_code("unset __loopFrames\n");
 		result.add_main_code("declare -a __scopeFrames\n");
-		result.absorb_all_to_main(createScopeFrame(state, false));
-		result.absorb_all_to_main(StringType::generateCode(state));
-		result.absorb_all_to_main(destroyScopeFrame(state));
+		result.absorb_all_to_main(StringTypeLocalScope::generateCode(state));
 	}
 	result.add_main_code(")");
 	state->nested_subshell_depth--;
@@ -42,7 +40,7 @@ PRETTYPRINT_IMPLEMENTATION(SubshellSubstitution, {
 	os << indent << "(SubshellSubstitution";
 	if (is_cat_replacement) os << " [cat replacement]";
 	os << "\n";
-	StringType::prettyPrint(os, indentation_level + 1);
+	StringTypeLocalScope::prettyPrint(os, indentation_level + 1);
 	os << indent << ")\n";
 	return os;
 })

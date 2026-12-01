@@ -132,7 +132,10 @@ void Listener::exit(ObjectInstantiation* node) {
 		current_code_entity->add(std::move(pointer_declaration));
 	}
 
-	if (!current_code_entity->addObject(std::move(object))) {
+	auto* local_scope = entity_stack.innermost_local_scope();
+	bpp_assert(local_scope != nullptr, "No local scope found in entity stack");
+
+	if (!local_scope->addObject(std::move(object))) {
 		const auto* named_code_entity = dynamic_cast<bpp::IR::Components::Named*>(current_code_entity);
 		std::string error_message = "Failed to add object '" + node->IDENTIFIER().getValue() + "' to code entity";
 		if (named_code_entity) error_message += " '" + named_code_entity->getName() + "'";

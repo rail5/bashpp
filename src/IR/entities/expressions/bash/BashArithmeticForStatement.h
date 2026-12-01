@@ -15,7 +15,7 @@ namespace bpp::IR {
 /**
  * @brief A C-style arithmetic for loop, e.g., `for (( i=0; i<10; i++ )); do ...; done`
  */
-class BashArithmeticForStatement : public CodeEntity {
+class BashArithmeticForStatement : public LocalScope {
 	private:
 		std::unique_ptr<StringType> condition;
 	public:

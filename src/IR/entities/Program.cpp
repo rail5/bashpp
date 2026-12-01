@@ -116,8 +116,8 @@ void Program::collectEntityReferences() {
 		auto entities_view = file_data[source_file].context_entities.viewAllEntities();
 		std::vector<const Entity*> entities(entities_view.begin(), entities_view.end());
 		for (const auto* ctx : entities) {
-			if (!ctx || !ctx->is<CodeEntity>()) continue;
-			const auto* code_entity = static_cast<const CodeEntity*>(ctx);
+			if (!ctx || !ctx->is<LocalScope>()) continue;
+			const auto* code_entity = static_cast<const LocalScope*>(ctx);
 			for (const auto& obj : code_entity->getLocalObjects().view_entities()) {
 				mirror_references_normal(obj.get());
 			}
@@ -135,7 +135,7 @@ bpp::CodeGen::CodeSegment Program::generateCode(bpp::CodeGen::CodeGenState* stat
 		code.absorb_all_to_main(class_entity->generateCode(state));
 	}
 
-	code.absorb_all_to_main(CodeEntity::generateCode(state));
+	code.absorb_all_to_main(LocalScope::generateCode(state));
 
 	if (!state->requires_global_object_stack) {
 		code.add_pre_code("if ! type bpp____destroy_objectStack &>/dev/null; then\nbpp____destroy_objectStack() { return 0; }\nfi\n");
@@ -155,7 +155,6 @@ bpp::CodeGen::CodeSegment Program::generateCode(bpp::CodeGen::CodeGenState* stat
 	code.absorb_all_to_pre(this->global_object_stack_function->generateCode(state, state->requires_global_object_stack));
 
 	code.add_pre_code("declare -a __scopeFrames\n");
-	code.absorb_all_to_pre(createScopeFrame(state, false));
 
 	if (state->target_bash_version < BashVersion{5, 3}) {
 		code.absorb_all_to_pre(this->supershell_function->generateCode(state, state->requires_supershell_function));
@@ -165,8 +164,6 @@ bpp::CodeGen::CodeSegment Program::generateCode(bpp::CodeGen::CodeGenState* stat
 	code.absorb_all_to_pre(this->dynamic_cast_function->generateCode(state, state->requires_dynamic_cast_function));
 	code.absorb_all_to_pre(this->typeof_function->generateCode(state, state->requires_typeof_function));
 	code.absorb_all_to_pre(this->repeat_function->generateCode(state, state->requires_repeat_function));
-
-	code.absorb_all_to_post(destroyScopeFrame(state));
 
 	return code;
 }

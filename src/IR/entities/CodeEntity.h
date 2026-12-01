@@ -30,8 +30,6 @@ using RawCodeOrUnownedEntity = std::variant<RawCode, const Entity*>;
  */
 class CodeEntity : public Entity {
 	protected:
-		/// Objects owned by this entity (i.e., this entity is responsible for their lifetime)
-		OwnedEntityList<Object> local_objects;
 		/// The children of this node in the entity tree
 		std::vector<RawCodeOrOwnedEntity> children;
 	public:
@@ -41,6 +39,7 @@ class CodeEntity : public Entity {
 		CodeEntity& operator=(const CodeEntity& other) = delete;
 		CodeEntity(CodeEntity&& other) noexcept;
 		CodeEntity& operator=(CodeEntity&& other) noexcept;
+
 		const std::vector<RawCodeOrOwnedEntity>& getChildren() const { return children; }
 
 		/**
@@ -57,6 +56,30 @@ class CodeEntity : public Entity {
 		 */
 		void add(std::unique_ptr<Entity> child);
 
+		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;
+
+		PRETTYPRINT_OVERRIDE();
+};
+
+/**
+ * @brief Any code entity which can also own objects.
+ * The program, methods, functions, are all examples of local scopes.
+ */
+class LocalScope : public CodeEntity {
+	protected:
+		/// @brief Objects owned by this entity (i.e., this entity is responsible for their lifetime)
+		OwnedEntityList<Object> local_objects;
+	public:
+		LocalScope() = default;
+		~LocalScope() override = default;
+		LocalScope(const LocalScope& other) = delete;
+		LocalScope& operator=(const LocalScope& other) = delete;
+		LocalScope(LocalScope&& other) noexcept;
+		LocalScope& operator=(LocalScope&& other) noexcept;
+
+		const OwnedEntityList<Object>& getLocalObjects() const { return local_objects; }
+		OwnedEntityList<Object> releaseLocalObjects();
+
 		/**
 		 * @brief Add an object to this code entity, making it responsible for the object's lifetime.
 		 *
@@ -69,8 +92,6 @@ class CodeEntity : public Entity {
 		 * @param object The object to add
 		 */
 		bool addObject(std::unique_ptr<Object> object);
-		const OwnedEntityList<Object>& getLocalObjects() const { return local_objects; }
-		OwnedEntityList<Object> releaseLocalObjects();
 
 		/**
 		 * @brief Get an object by name, searching local objects first, then parent entities
@@ -90,14 +111,17 @@ class CodeEntity : public Entity {
 		std::size_t getNumberOfKnownObjects() const override;
 
 		/**
-		 * @brief Adopt all local objects from another CodeEntity into this one.
+		 * @brief Adopt all local objects from another LocalScope into this one.
 		 *
 		 * This code entity becomes responsible for the lifetimes (& ownership) of the adopted objects.
 		 * 
-		 * @param other The other CodeEntity from which to adopt local objects
+		 * @param other The other LocalScope from which to adopt local objects
 		 */
-		void adoptObjectsOf(CodeEntity* other);
+		void adoptObjectsOf(LocalScope* other);
 
+		/**
+		 * @brief Whether this entity in fact owns any objects which need their lifetimes managed (i.e., stack-like non-primitives).
+		 */
 		bool managesObjectLifetimes() const;
 
 		/**
@@ -192,8 +216,6 @@ class CodeEntity : public Entity {
 		bpp::CodeGen::CodeSegment unmarkLoopFrame(bpp::CodeGen::CodeGenState* state) const;
 
 		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;
-
-		PRETTYPRINT_OVERRIDE();
 };
 
 } // namespace bpp::IR

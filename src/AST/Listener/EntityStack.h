@@ -8,9 +8,11 @@
 
 #include <memory>
 #include <vector>
+#include <concepts>
 
 #include <IR/bpp.h>
 #include <IR/entities/Entity.h>
+#include <IR/entities/CodeEntity.h>
 
 namespace bpp::IR {
 
@@ -24,7 +26,14 @@ class EntityStack {
 		 *
 		 * @param entity The entity to push onto the stack.
 		 */
-		void push(std::unique_ptr<Entity> entity);
+		template <class T>
+		requires std::derived_from<T, Entity>
+		void push(std::unique_ptr<T> entity) {
+			stack.push_back(std::move(entity));
+			if constexpr (std::derived_from<T, LocalScope>) {
+				local_scope_indices_stack.push_back(stack.size() - 1);
+			}
+		}
 
 		/**
 		 * @brief Pop the top entity off the stack and return it.
@@ -42,8 +51,7 @@ class EntityStack {
 		 */
 		template <class T>
 		std::unique_ptr<T> pop_as() {
-			auto entity = std::move(stack.back());
-			stack.pop_back();
+			auto entity = pop();
 			return std::unique_ptr<T>(static_cast<T*>(entity.release()));
 		}
 
@@ -75,6 +83,15 @@ class EntityStack {
 			return stack.back()->is<T>();
 		}
 
+		/**
+		 * @brief Get the innermost local scope entity on the stack.
+		 * This will only return nullptr if the entity stack is completely empty.
+		 * If the entity stack is non-empty, there is always a containing local scope, because the root program is always a local scope.
+		 *
+		 * @return LocalScope* A non-owning pointer to the innermost local scope entity on the stack
+		 */
+		LocalScope* innermost_local_scope() const;
+
 		bool empty() const { return stack.empty(); }
 		std::size_t size() const { return stack.size(); }
 
@@ -84,6 +101,12 @@ class EntityStack {
 		auto rend() const { return stack.rend(); }
 	private:
 		std::vector<std::unique_ptr<Entity>> stack;
+
+		/**
+		 * @brief A stack of indices into the entity stack, indicating which entities are local scopes.
+		 * The top of this stack is the most recent local scope, and the bottom is the outermost local scope.
+		 */
+		std::vector<std::size_t> local_scope_indices_stack;
 };
 
 } // namespace bpp::IR

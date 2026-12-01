@@ -28,9 +28,7 @@ bpp::CodeGen::CodeSegment BashFunction::generateCode(bpp::CodeGen::CodeGenState*
 	state->function_and_method_stack.push_back(this);
 
 	code.add_pre_code(getAddress() + "() {\n");
-	code.absorb_all_to_pre(createScopeFrame(state, false));
-	code.egalitarian_merge(CodeEntity::generateCode(state));
-	code.absorb_all_to_main(destroyScopeFrame(state));
+	code.egalitarian_merge(LocalScope::generateCode(state));
 	code.add_post_code("}\n");
 
 	state->function_and_method_stack.pop_back();

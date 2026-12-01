@@ -38,6 +38,7 @@ enum class NameConflictError : std::uint8_t {
 // Forward decl. entity types:
 class Entity;
 class CodeEntity;
+class LocalScope;
 class BashFunction;
 class BashPipeline;
 class BashForOrSelectStatement;
@@ -49,6 +50,7 @@ class BashWhileOrUntilStatement;
 class BashBreakOrContinueCommand;
 class BashCaseStatement;
 class BashCasePattern;
+class ProcessSubstitution;
 class Block;
 class DeleteStatement;
 class Program;

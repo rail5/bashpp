@@ -15,7 +15,7 @@ namespace bpp::IR {
  * @brief A curly-braced block of code, e.g., `{ ... }`, which does not otherwise belong to a larger construct (like a function, loop, or conditional).
  * Blocks are closed scopes in Bash++.
  */
-class Block : public CodeEntity {
+class Block : public LocalScope {
 	public:
 		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;
 		PRETTYPRINT_OVERRIDE();

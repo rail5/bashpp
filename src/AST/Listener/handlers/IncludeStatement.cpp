@@ -129,8 +129,6 @@ void Listener::exit(IncludeStatement* /*node*/) {
 	bpp_assert(topmost_entity_is<bpp::IR::CodeEntity>(), "Topmost entity on stack is not a CodeEntity");
 	auto* parent_entity = entity_stack.top_as<bpp::IR::CodeEntity>();
 
-	parent_entity->adoptObjectsOf(include_entity.get());
-
 	parent_entity->add(std::move(include_entity));
 }
 

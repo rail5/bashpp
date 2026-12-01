@@ -12,7 +12,7 @@
 
 namespace bpp::IR {
 
-class BashWhileOrUntilStatement : public CodeEntity {
+class BashWhileOrUntilStatement : public LocalScope {
 	private:
 		bool is_until = false;
 		std::unique_ptr<StringType> condition;

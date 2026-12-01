@@ -12,7 +12,7 @@
 
 namespace bpp::IR {
 
-class BashForOrSelectStatement : public CodeEntity {
+class BashForOrSelectStatement : public LocalScope {
 	private:
 		bool is_select = false;
 

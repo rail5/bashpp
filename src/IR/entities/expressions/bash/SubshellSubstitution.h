@@ -23,7 +23,7 @@ namespace bpp::IR {
  * For the third form, code generation must be treated as a StringType code entity
  *  (i.e., the generated pre-code must *precede* the expression, and the generated post-code must *follow* the expression)
  */
-class SubshellSubstitution : public StringType {
+class SubshellSubstitution : public StringTypeLocalScope {
 	private:
 		bool is_cat_replacement = false;
 	public:

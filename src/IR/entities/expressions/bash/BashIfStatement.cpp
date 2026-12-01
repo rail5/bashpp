@@ -53,10 +53,8 @@ bpp::CodeGen::CodeSegment BashIfBranch::generateCode(bpp::CodeGen::CodeGenState*
 
 	result.add_main_code("\n");
 
-	result.absorb_all_to_main(createScopeFrame(state, false));
+	result.absorb_all_to_main(LocalScope::generateCode(state));
 
-	result.absorb_all_to_main(CodeEntity::generateCode(state));
-	result.absorb_all_to_main(destroyScopeFrame(state));
 	return result;
 }
 
@@ -84,7 +82,7 @@ PRETTYPRINT_IMPLEMENTATION(BashIfBranch, {
 PRETTYPRINT_IMPLEMENTATION(BashIfCondition, {
 	std::string indent(indentation_level * PRETTYPRINT_INDENTATION_AMOUNT, ' ');
 	os << indent << "(BashIfCondition\n";
-	StringType::prettyPrint(os, indentation_level + 1);
+	StringTypeLocalScope::prettyPrint(os, indentation_level + 1);
 	os << indent << ")\n";
 	return os;
 });

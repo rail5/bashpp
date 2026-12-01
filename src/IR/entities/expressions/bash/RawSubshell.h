@@ -17,7 +17,7 @@ namespace bpp::IR {
  * In Bash, this spawns a new shell to execute the command sequence,
  * without expanding the output of the sequence in place of the subshell.
  */
-class RawSubshell : public CodeEntity {
+class RawSubshell : public LocalScope {
 	public:
 		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;
 		PRETTYPRINT_OVERRIDE();

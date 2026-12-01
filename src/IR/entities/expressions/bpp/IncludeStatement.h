@@ -8,6 +8,7 @@
 
 #include <IR/bpp.h>
 #include <IR/entities/CodeEntity.h>
+#include <IR/entities/Program.h>
 #include <IR/entities/components/Referenceable.h>
 
 #include <filesystem>
@@ -55,6 +56,15 @@ class IncludeStatement : public CodeEntity, public Components::Referenceable {
 		void disableCodegen() { codegen_enabled = false; }
 
 		void addReferencePosition(const SourceLocationRange& position) { Components::Referenceable::addReferencePosition(position); }
+
+		// Getters for classes and objects:
+		// The IncludeStatement should act as a thin forwarder to its containing program.
+		Class* getClass(const std::string& name, std::size_t max_visible_index) const override { return getContainingProgram()->getClass(name, max_visible_index); }
+		Object* getObject(const std::string& name, std::size_t max_visible_index) const override { return getContainingProgram()->getObject(name, max_visible_index); }
+		std::vector<Class*> getAllKnownClasses() const override { return getContainingProgram()->getAllKnownClasses(); }
+		std::vector<Object*> getAllKnownObjects() const override { return getContainingProgram()->getAllKnownObjects(); }
+		std::size_t getNumberOfKnownClasses() const override { return getContainingProgram()->getNumberOfKnownClasses(); }
+		std::size_t getNumberOfKnownObjects() const override { return getContainingProgram()->getNumberOfKnownObjects(); }
 
 		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;
 };

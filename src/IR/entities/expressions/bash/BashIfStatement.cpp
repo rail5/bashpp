@@ -17,7 +17,7 @@ bpp::CodeGen::CodeSegment BashIfStatement::generateCode(bpp::CodeGen::CodeGenSta
 	for (const auto& branch : branches) {
 		result.egalitarian_merge(branch->generateCode(state));
 	}
-	result.add_main_code("fi\n");
+	result.add_main_code("fi ");
 	return result;
 }
 

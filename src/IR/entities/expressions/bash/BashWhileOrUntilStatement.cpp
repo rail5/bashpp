@@ -22,13 +22,11 @@ bpp::CodeGen::CodeSegment BashWhileOrUntilStatement::generateCode(bpp::CodeGen::
 
 	result.absorb_all_to_main(createScopeFrame(state, true));
 	result.absorb_all_to_main(markLoopFrame(state)); // Mark this scope frame as belonging to a loop
-
 	result.absorb_all_to_main(CodeEntity::generateCode(state));
-
 	result.absorb_all_to_main(destroyScopeFrame(state));
 	result.absorb_all_to_main(unmarkLoopFrame(state));
 
-	result.add_main_code("\ndone\n");
+	result.add_main_code("\ndone ");
 	state->nested_loop_depth--;
 	return result;
 }

@@ -24,13 +24,11 @@ bpp::CodeGen::CodeSegment BashForOrSelectStatement::generateCode(bpp::CodeGen::C
 
 	result.absorb_all_to_main(createScopeFrame(state, true));
 	result.absorb_all_to_main(markLoopFrame(state));
-
 	result.absorb_all_to_main(CodeEntity::generateCode(state));
-
 	result.absorb_all_to_main(destroyScopeFrame(state));
 	result.absorb_all_to_main(unmarkLoopFrame(state));
 
-	result.add_main_code("\ndone\n");
+	result.add_main_code("\ndone ");
 	state->nested_loop_depth--;
 	return result;
 }

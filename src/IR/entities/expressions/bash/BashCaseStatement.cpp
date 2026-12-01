@@ -40,7 +40,7 @@ bpp::CodeGen::CodeSegment BashCaseStatement::generateCode(bpp::CodeGen::CodeGenS
 	result.egalitarian_merge(case_input->generateCode(state));
 	result.add_main_code(" in\n");
 	result.egalitarian_merge(StringType::generateCode(state));
-	result.add_main_code("esac\n");
+	result.add_main_code("esac ");
 	return result;
 }
 

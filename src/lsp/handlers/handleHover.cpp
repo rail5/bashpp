@@ -105,7 +105,11 @@ GenericResponseMessage bpp::LSP::BashppServer::handleHover(const GenericRequestM
 		const auto* obj = static_cast<const bpp::IR::Object*>(entity);
 		// If it's an object (but not a data member), display @ClassName[*] objectName
 		if (obj->getType() != nullptr) {
-			label = "Object `" + obj->getName() + "`";
+			if (obj->isPointer()) {
+				label = "Pointer `" + obj->getName() + "`";
+			} else {
+				label = "Object `" + obj->getName() + "`";
+			}
 
 			code_snippet = "@" + obj->getType()->getName();
 			if (obj->isPointer()) code_snippet += "*";

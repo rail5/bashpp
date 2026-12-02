@@ -111,6 +111,7 @@ int main(int argc, char** argv) {
 #endif
 		bpp::CodeGen::CodeGenState codegen_state;
 		codegen_state.target_bash_version = args.target_bash_version();
+		codegen_state.library_mode = args.library_mode();
 		*output_stream << listener->view_program()->generateCode(&codegen_state);
 
 		int exit_code = 0;

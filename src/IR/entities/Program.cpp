@@ -135,7 +135,9 @@ bpp::CodeGen::CodeSegment Program::generateCode(bpp::CodeGen::CodeGenState* stat
 		code.absorb_all_to_main(class_entity->generateCode(state));
 	}
 
-	code.absorb_all_to_main(LocalScope::generateCode(state));
+	if (!state->library_mode) code.absorb_all_to_main(createScopeFrame(state, false));
+	code.absorb_all_to_main(CodeEntity::generateCode(state));
+	if (!state->library_mode) code.absorb_all_to_main(destroyScopeFrame(state));
 
 	if (!state->requires_global_object_stack) {
 		code.add_pre_code("if ! type bpp____destroy_objectStack &>/dev/null; then\nbpp____destroy_objectStack() { return 0; }\nfi\n");

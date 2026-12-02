@@ -48,6 +48,7 @@ constexpr XGetOpt::OptionParser<
 	XGetOpt::Option<'o', "output", "Specify output file (default: run on exit)", XGetOpt::RequiredArgument, "file">,
 	XGetOpt::Option<'b', "target-bash", "Compile to Bash version (default: 5.2)", XGetOpt::RequiredArgument, "version">,
 	XGetOpt::Option<'I', "include", "Add directory to include path", XGetOpt::RequiredArgument, "directory">,
+	XGetOpt::Option<'L', "library", "Compile as a library for dynamic linking (do not destroy global object stack, certain optimizations disabled)", XGetOpt::NoArgument>,
 	XGetOpt::Option<'W', "warn", "Enable/disable specific warnings\nSee the manual for a list of available warnings", XGetOpt::RequiredArgument, "warning">,
 	XGetOpt::Option<'O', "optimize", "Set optimization level (0-2, default: 1)", XGetOpt::RequiredArgument, "level">,
 	XGetOpt::Option<'f', "flag", "Enable/disable specific optimization flags\nSee the manual for a list of available flags", XGetOpt::RequiredArgument, "flag">,
@@ -78,6 +79,7 @@ class Arguments {
 		std::vector<std::filesystem::path>   m_include_paths;
 		bpp::ErrorHandling::WarningOptions   m_warning_options;
 		bpp::IR::OptimizationOptions         m_optimization_options;
+		bool                                 f_library_mode = false; // Whether we're compiling a dynamic library or standalone program
 	#ifndef NDEBUG
 		bool f_display_tokens = false;
 		bool f_display_parse_tree = false;
@@ -213,6 +215,13 @@ class Arguments {
 			return this->m_include_paths;
 		}
 
+		void set_library_mode(bool library_mode) {
+			this->f_library_mode = library_mode;
+		}
+		bool library_mode() const {
+			return this->f_library_mode;
+		}
+
 		void add_warning_option(std::string_view warning_option) {
 			m_warning_options.parse(warning_option);
 		}
@@ -323,6 +332,9 @@ inline Arguments parse_arguments(int argc, char** argv) {
 				break;
 			case 'I':
 				args.add_include_path(arg.getArgument());
+				break;
+			case 'L':
+				args.set_library_mode(true);
 				break;
 			case 'o':
 				args.set_run_on_exit(false);

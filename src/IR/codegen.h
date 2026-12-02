@@ -182,6 +182,7 @@ class CodeSegment {
 
 struct CodeGenState {
 	BashVersion target_bash_version{5, 2};
+	bool library_mode = false; // Whether we're compiling a dynamic library or standalone program
 	const bpp::IR::Method* current_method = nullptr;
 	const bpp::IR::Class* current_class = nullptr;
 	std::uint64_t nested_supershell_depth = 0;

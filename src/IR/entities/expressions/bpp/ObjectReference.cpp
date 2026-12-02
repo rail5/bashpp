@@ -78,13 +78,14 @@ bpp::CodeGen::CodeSegment ObjectReference::generateCode(bpp::CodeGen::CodeGenSta
 
 		const auto& tmp = get_temporary();
 		result.add_pre_code(
-			std::format("declare -n {}={}\n", tmp, t_rvalue)
+			std::format("declare -n {}={} && ", tmp, t_rvalue)
 		);
 		current_address = "${" + tmp + "}";
 		refString = current_address;
 	};
 
 	for (const auto* o : objs) handle_obj(o);
+	result.add_pre_code("\n");
 
 	if (getReferenceChain().hasMethod()) {
 		const auto* method = getReferenceChain().getMethod();

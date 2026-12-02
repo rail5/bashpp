@@ -9,6 +9,7 @@
 #include <IR/entities/expressions/bpp/ObjectReference.h>
 #include <IR/entities/Class.h>
 #include <IR/entities/CodeEntity.h>
+#include <IR/entities/expressions/bash/BashPipeline.h>
 
 #include <memory>
 #include <string_view>
@@ -70,20 +71,26 @@ void Listener::EntityFabricator::makeNonprimitiveCopy(
 
 
 	// Synthetically create the entities necessary for the nonprimitive copy:
+	// 0. A pipeline to contain the whole operation
 	// 1. A method call to @lhs.__copy
 	// 2. An object reference to the RHS, with the address-of operator applied
+	auto pipeline = std::make_unique<bpp::IR::BashPipeline>();
+	pipeline->inherit(current_code_entity);
+
 	lhs->addMethodCall_UNSAFE("__copy");
 	lhs->setLvalue(true);
-	lhs->reparent(current_code_entity);
+	lhs->reparent(pipeline.get());
 
 	rhs->setLvalue(false);
 	rhs->setAddressOf(true);
-	rhs->reparent(current_code_entity);
+	rhs->reparent(pipeline.get());
 
-	current_code_entity->add(std::move(lhs));
-	current_code_entity->add(" ");
-	current_code_entity->add(std::move(rhs));
-	current_code_entity->add("\n");
+	pipeline->add(std::move(lhs));
+	pipeline->add(" ");
+	pipeline->add(std::move(rhs));
+	pipeline->add("\n");
+
+	current_code_entity->add(std::move(pipeline));
 }
 
 } // namespace bpp::AST

@@ -43,11 +43,15 @@ bpp::CodeGen::CodeSegment Supershell::wrap(bpp::CodeGen::CodeGenState* state, bp
 
 	if (state->target_bash_version >= BashVersion{5, 3}) {
 		// Bash 5.3+: use native supershell implementation
-		result.add_main_code("${ " + supershell_function_name + "; }");
+		if (state->should_declare_local()) result.add_pre_code("local ");
+		result.add_pre_code(supershell_output_variable + "=${ " + supershell_function_name + "; }\n");
+		if (!state->should_declare_local()) result.add_post_code("unset " + supershell_output_variable + "\n");
+		result.add_main_code("${" + supershell_output_variable + "}");
 	} else {
-		// Bash <5.3: call the supershell function
+		// Bash <5.3: call the supershell helper function
+		if (state->should_declare_local()) result.add_pre_code("local " + supershell_output_variable + "\n");
 		result.add_pre_code("bpp____supershell " + supershell_output_variable + " " + supershell_function_name + "\n");
-		result.add_post_code("unset " + supershell_output_variable + "\n");
+		if (!state->should_declare_local()) result.add_post_code("unset " + supershell_output_variable + "\n");
 		result.add_main_code("${" + supershell_output_variable + "}");
 	}
 

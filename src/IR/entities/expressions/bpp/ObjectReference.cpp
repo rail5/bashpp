@@ -50,6 +50,7 @@ bpp::CodeGen::CodeSegment ObjectReference::generateCode(bpp::CodeGen::CodeGenSta
 
 	std::string current_address = getCompleteAddressForObject(root, state);
 	std::string refString = current_address;
+	bool force_static_resolution = last->getName() == "super";
 
 	std::optional<std::string> temporary;
 	auto get_temporary = [&temporary, &result, state]() -> const std::string& {
@@ -92,7 +93,7 @@ bpp::CodeGen::CodeSegment ObjectReference::generateCode(bpp::CodeGen::CodeGenSta
 		bpp::CodeGen::CodeSegment call;
 
 		// Optimization: If the object is stack-like, we *know* its type at compile-time and can skip the vtable lookup.
-		if (method->isVirtual() && last->isPointer()) {
+		if (method->isVirtual() && last->isPointer() && !force_static_resolution) {
 			if (state->should_declare_local()) call.add_pre_code("local __func\n");
 			call.add_pre_code(
 				std::format("bpp____vTable_lookup {} {} __func\n", refString, method->getName())

@@ -7,6 +7,8 @@
 #include <IR/bpp.h>
 #include "SubshellSubstitution.h"
 
+#include <IR/entities/expressions/bash/BashPipeline.h>
+
 #include <error/InternalError.h>
 
 namespace bpp::IR {
@@ -18,7 +20,18 @@ bpp::CodeGen::CodeSegment SubshellSubstitution::generateCode(bpp::CodeGen::CodeG
 	result.add_main_code("$(");
 	if (is_cat_replacement) {
 		// egliatarian_merge places the pre-code before the main code, and the post-code after the main code
-		result.egalitarian_merge(StringTypeLocalScope::generateCode(state));
+		bpp_assert(children.size() == 1, "Cat-replacement subshell substitution does not have exactly 1 child");
+		const auto& v = children[0];
+		bpp_assert(std::holds_alternative<std::unique_ptr<Entity>>(v), "Cat-replacement subshell substitution child is not an entity");
+		auto* command_sequence_entity = std::get<std::unique_ptr<Entity>>(v).get();
+		bpp_assert(command_sequence_entity->is<CodeEntity>(), "Cat-replacement subshell substitution child is not a CodeEntity");
+		auto* c = static_cast<CodeEntity*>(command_sequence_entity);
+		bpp_assert(c->getChildren().size() == 1, "Cat-replacement subshell substitution child CodeEntity does not have exactly 1 child");
+		const auto& v2 = c->getChildren()[0];
+		bpp_assert(std::holds_alternative<std::unique_ptr<Entity>>(v2), "Cat-replacement subshell substitution child CodeEntity child is not an entity");
+		auto* command_entity = std::get<std::unique_ptr<Entity>>(v2).get();
+		bpp_assert(command_entity->is<BashPipeline>(), "Cat-replacement subshell substitution child CodeEntity child is not a BashPipeline");
+		result.egalitarian_merge(command_entity->generateCode(state));
 	} else {
 		// otherwise, place all of it inside the main code
 

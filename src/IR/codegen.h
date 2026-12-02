@@ -59,6 +59,9 @@ class CodeSegment {
 		void add_main_code(std::deque<std::string>&& code) { main_code.insert(main_code.end(), std::make_move_iterator(code.begin()), std::make_move_iterator(code.end())); }
 		void add_post_code(std::deque<std::string>&& code) { post_code.insert(post_code.end(), std::make_move_iterator(code.begin()), std::make_move_iterator(code.end())); }
 
+		void prepend_post_code(std::string&& code) { post_code.push_front(std::move(code)); }
+		void prepend_post_code(std::deque<std::string>&& code) { post_code.insert(post_code.begin(), std::make_move_iterator(code.begin()), std::make_move_iterator(code.end())); }
+
 		// Copies
 		// Use only when necessary (e.g., copying code from const entities)
 		void copy_to_pre_code(const std::string& code) { pre_code.push_back(code); }

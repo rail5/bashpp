@@ -52,9 +52,11 @@ bpp::CodeGen::CodeSegment BashPipeline::generateCode(bpp::CodeGen::CodeGenState*
 			 * then they want to check whether @obj.method succeeded, *not* whether whatever post-code (necessary to clean up after @obj.method) succeeded.
 			 */
 			state->requires_repeat_function = true;
-			result.add_main_code("\n");
-			if (state->should_declare_local()) result.add_main_code("local ");
-			result.add_main_code("__ret=$?\n"); // Store the exit status of the main code in a temporary variable
+
+			result.prepend_post_code(
+				std::format("\n{}__ret=$?\n", state->should_declare_local() ? "local " : "")
+			);
+
 			result.add_post_code("\nbpp____repeat $__ret\n"); // Repeat it
 		}
 

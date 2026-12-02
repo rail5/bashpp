@@ -65,6 +65,7 @@ class UnverifiedThisPtr;
 class CopyFromParam;
 class RequestedAddressParam;
 class DynamicCast;
+class DynamicCastTarget;
 class ObjectAssignment;
 class ObjectInstantiation;
 class PointerDeclaration;

@@ -63,6 +63,8 @@ class ObjectReference : public StringType {
 				auto view() const { return std::span<const Object* const>{chain.data(), chain.size()}; }
 				operator std::span<const Object* const>() const { return view(); }
 
+				std::string prettyPrint() const;
+
 				ReferenceChain() = default;
 				~ReferenceChain() = default;
 				ReferenceChain(const ReferenceChain& other) = default;
@@ -310,9 +312,5 @@ std::expected<std::unique_ptr<ObjectReference>, EntityResolutionError> resolve_e
 
 	return result;
 }
-
-#ifndef NDEBUG
-std::string get_reference_chain_prettyprint_string(const ObjectReference::ReferenceChain& chain);
-#endif // NDEBUG
 
 } // namespace bpp::IR

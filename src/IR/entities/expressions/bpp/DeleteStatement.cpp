@@ -37,7 +37,7 @@ PRETTYPRINT_IMPLEMENTATION(DeleteStatement, {
 	os << indent << "(DeleteStatement @delete ";
 	ObjectReference::ReferenceChain reference_chain = delete_method_call->getReferenceChain();
 	reference_chain.removeMethod();
-	os << get_reference_chain_prettyprint_string(reference_chain)
+	os << reference_chain.prettyPrint()
 		<< ")\n";
 	return os;
 });

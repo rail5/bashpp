@@ -32,4 +32,6 @@ class DynamicCast : public StringType {
 		PRETTYPRINT_OVERRIDE();
 };
 
+class DynamicCastTarget : public StringType {};
+
 } // namespace bpp::IR

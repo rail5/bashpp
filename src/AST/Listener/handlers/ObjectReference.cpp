@@ -14,6 +14,8 @@
 #include <IR/entities/expressions/bpp/ObjectAssignment.h>
 #include <IR/entities/expressions/bpp/Supershell.h>
 #include <IR/entities/expressions/bpp/DeleteStatement.h>
+#include <IR/entities/expressions/bpp/DynamicCast.h>
+#include <IR/entities/expressions/bpp/TypeofExpression.h>
 
 #include <error/InternalError.h>
 
@@ -74,6 +76,30 @@ void Listener::enter(ObjectReference* node) {
 	if (reference_entity->isNonprimitive() && !context_expectations_stack.canTakeObject()) {
 		// Non-primitive referenced where a primitive is expected: implicit call to .toPrimitive
 		reference_entity->addMethodCall_UNSAFE("toPrimitive");
+
+		// Warning cases:
+		warn(node, bpp::ErrorHandling::WarningType::ImplicitToPrimitive,
+			std::format("Implicit call to {}", reference_entity->getReferenceChain().prettyPrint())
+		);
+
+		if (entity_stack.top_is<bpp::IR::DynamicCast>()) {
+			warn(node, bpp::ErrorHandling::WarningType::CastFromImplicitToPrimitive,
+				std::format(
+					"Dynamic casting the output of {} may not be what you want.\n"
+					"Did you mean to take the address of the object?", reference_entity->getReferenceChain().prettyPrint())
+			);
+		} else if (entity_stack.top_is<bpp::IR::DynamicCastTarget>()) {
+			warn(node, bpp::ErrorHandling::WarningType::CastToImplicitToPrimitive,
+				std::format("This will attempt to interpret the output of {} as a class name at runtime.",
+					 reference_entity->getReferenceChain().prettyPrint())
+			);
+		} else if (entity_stack.top_is<bpp::IR::TypeofExpression>()) {
+			warn(node, bpp::ErrorHandling::WarningType::TypeofImplicitToPrimitive,
+				std::format(
+					"Checking the \"type\" of the output of {} may not be what you want.\n"
+						"Did you mean to take the address of the object?", reference_entity->getReferenceChain().prettyPrint())
+			);
+		}
 	}
 
 	entity_stack.push(std::move(reference_entity));

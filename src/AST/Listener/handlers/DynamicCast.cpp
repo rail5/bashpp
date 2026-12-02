@@ -41,15 +41,15 @@ void Listener::enter(DynamicCastTarget* /*node*/) {
 	bpp_assert(topmost_entity_is<bpp::IR::DynamicCast>(), "Topmost entity is not a DynamicCast");
 	auto* dynamic_cast_entity = entity_stack.top_as<bpp::IR::DynamicCast>();
 
-	auto target_type_entity = std::make_unique<bpp::IR::StringType>();
+	auto target_type_entity = std::make_unique<bpp::IR::DynamicCastTarget>();
 	target_type_entity->inherit(dynamic_cast_entity);
 	entity_stack.push(std::move(target_type_entity));
 }
 
 template <>
 void Listener::exit(DynamicCastTarget* node) {
-	bpp_assert(topmost_entity_is<bpp::IR::StringType>(), "Topmost entity is not a StringType");
-	auto target_type_entity = entity_stack.pop_as<bpp::IR::StringType>();
+	bpp_assert(topmost_entity_is<bpp::IR::DynamicCastTarget>(), "Topmost entity is not a DynamicCastTarget");
+	auto target_type_entity = entity_stack.pop_as<bpp::IR::DynamicCastTarget>();
 
 	bpp_assert(topmost_entity_is<bpp::IR::DynamicCast>(), "Topmost entity is not a DynamicCast");
 	auto* dynamic_cast_entity = entity_stack.top_as<bpp::IR::DynamicCast>();

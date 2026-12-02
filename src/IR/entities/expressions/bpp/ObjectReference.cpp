@@ -16,13 +16,12 @@
 
 namespace bpp::IR {
 
-#ifndef NDEBUG
-std::string get_reference_chain_prettyprint_string(const ObjectReference::ReferenceChain& chain) {
+std::string ObjectReference::ReferenceChain::prettyPrint() const {
 	// E.g.: @object.inner.member
 	std::string result = "@";
 
 	bpp_assert(!chain.empty(), "Reference chain is empty");
-	const auto* root = chain.getRoot();
+	const auto* root = getRoot();
 	bpp_assert(root != nullptr, "Root object is null");
 	result += root->getName();
 	for (auto it = std::next(chain.begin()); it != chain.end(); ++it) {
@@ -31,15 +30,14 @@ std::string get_reference_chain_prettyprint_string(const ObjectReference::Refere
 		result += '.' + obj->getName();
 	}
 
-	if (chain.hasMethod()) {
-		const auto* method = chain.getMethod();
+	if (hasMethod()) {
+		const auto* method = getMethod();
 		bpp_assert(method != nullptr, "Method is null");
 		result += '.' + method->getName();
 	}
 
 	return result;
 }
-#endif // NDEBUG
 
 bpp::CodeGen::CodeSegment ObjectReference::generateCode(bpp::CodeGen::CodeGenState* state) const {
 	bpp_assert(state != nullptr, "State pointer is null");
@@ -130,7 +128,7 @@ PRETTYPRINT_IMPLEMENTATION(ObjectReference, {
 	if (isAddressOf()) os << '&';
 	if (isPointerDereference()) os << '*';
 
-	os << get_reference_chain_prettyprint_string(getReferenceChain())
+	os << getReferenceChain().prettyPrint()
 		<< ")\n";
 	return os;
 })

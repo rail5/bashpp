@@ -1,10 +1,10 @@
-@include "../extra/included.bpp"
+@include_always "../extra/included.bpp"
 
 echo "Including file"
 
 @include "../extra/included.bpp"
 @include "../extra/included.bpp"
 
-@include dynamic "../extra/included.bpp" as "file-does-not-exist.sh" # Runtime error: Failed to include file
+@include_always dynamic "../extra/included.bpp" as "file-does-not-exist.sh" # Runtime error: Failed to include file
 
 echo you-should-not-see-this-line # No output: Execution should've stopped at the failed include above

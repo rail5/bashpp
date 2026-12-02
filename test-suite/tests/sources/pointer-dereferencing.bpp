@@ -84,9 +84,10 @@ echo $var # Same as above
 	}
 }
 
-@ContainingClass containingObject
-@containingObject.runTestOnSelfReferences
-@delete @containingObject
+{
+	@ContainingClass containingObject
+	@containingObject.runTestOnSelfReferences
+}
 
 @MyClass myObject2
 @myObject2.member="new value"
@@ -99,3 +100,8 @@ echo @myObject2.member # "default value"
 echo @containingObject2.object.member # "new value"
 @containingObject2.object=&@myObject2 # Copies the pointer
 echo @containingObject2.object.member # "default value"
+
+# Double-delete error: myObject2 is deleted when containingObject2 is deleted, and then again when myObject2 goes out of scope.
+# Expected:
+# "Bash++: Error: Object {address} has no vTable pointer"
+# "{file}: line {line}: 0: command not found"

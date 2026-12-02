@@ -1,7 +1,7 @@
 # The following tests references to objects which were instantiated in dynamically-included files.
 
 # Before we begin: compile "test-suite/tests/extra/dynamic-includes-helper2.bpp" just for this test
-$BPP -o test-suite/tests/extra/dynamic-includes-helper2.sh test-suite/tests/extra/dynamic-includes-helper2.bpp
+$BPP -L -o test-suite/tests/extra/dynamic-includes-helper2.sh test-suite/tests/extra/dynamic-includes-helper2.bpp
 
 @include "../extra/dynamic-includes-helper1.bpp" # static include
 @Object obj1

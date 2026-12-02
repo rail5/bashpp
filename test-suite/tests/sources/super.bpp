@@ -1,6 +1,19 @@
+@class InnerObjectBase {
+	@virtual @public @method innerSomething {
+		echo "Base variant"
+	}
+}
+
+@class InnerObjectDerived : InnerObjectBase {
+	@public @method innerSomething {
+		echo "Derived variant"
+	}
+}
+
 @class Example {
 	@public member="default value"
 	@protected protectedMember="protected value"
+	@public @InnerObjectBase* npMember=@new InnerObjectDerived
 	@virtual @public @method something {
 		echo "Base class"
 	}
@@ -13,7 +26,7 @@
 @class Derived : Example {
 	@public @method something {
 		echo "Derived class" # "Derived class"
-		@super.something # "Base class"
+		@super.something # "Base class" (Verify @super forces static method resolution)
 
 		@super.nonVirtual # "Non-virtual method in base class"
 
@@ -40,6 +53,10 @@
 		*@this # "Derived Instance" (call to @this.toPrimitive)
 
 		echo @super.protectedMember # "protected value"
+
+		echo @this.npMember.innerSomething # "Derived variant"
+		echo @super.npMember.innerSomething # "Derived variant"
+		# (verify @super does not force static method resolution on downstream references)
 	}
 }
 

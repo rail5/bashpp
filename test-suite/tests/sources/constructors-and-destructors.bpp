@@ -11,15 +11,23 @@
 	}
 }
 
-@Person john
+@Person john # "Constructor called: John Q. Public"
 @class ScopeDemonstration {
 	@public @method call {
 		@Person mike
+		@mike.name="Mike Smith"
 	}
 }
 
 @ScopeDemonstration demo
 @demo.call
+# "Constructor called: John Q. Public"
+# "Destructing Mike Smith"
 
-@Person john2
-@delete @john2
+@Person john2 # "Constructor called: John Q. Public"
+@john2.name="John Doe"
+# "Destructing John Doe"
+# "Destructing John Q. Public"
+
+# Destructor called automatically at end of program in inverse order of construction
+# (first john2, then john)

@@ -1,6 +1,10 @@
 default value for primitive data member
-.*0__data: invalid variable name
+.*0__data.*invalid variable name.*
 new value for object number 3
 new value for object number 3
 default value for primitive data member
 default value for primitive data member
+Bash\+\+: Error: Object '0' has no vTable pointer
+.+: line [0-9]+: 0: command not found
+Bash\+\+: Error: Object '.+' has no vTable pointer
+.+: line [0-9]+: 0: command not found

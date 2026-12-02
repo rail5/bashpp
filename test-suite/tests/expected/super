@@ -3,18 +3,20 @@ Base class
 Non-virtual method in base class
 default value
 default value
-bpp__Derived__d
-bpp__Derived__d
+bpp__.+
+bpp__.+
 __this
 __this
 Example Instance
 Derived Instance
-bpp__Example__something bpp__Derived__d
-bpp__Derived__something bpp__Derived__d
-bpp__Example__nonVirtual bpp__Derived__d
-bpp__Example__nonVirtual bpp__Derived__d
-bpp__Derived__d__member
-bpp__Derived__d__member
+bpp__Example__something bpp__.+
+bpp__Derived__something bpp__.+
+bpp__Example__nonVirtual bpp__.+
+bpp__Example__nonVirtual bpp__.+
+bpp__.+__member
+bpp__.+__member
 Example Instance
 Derived Instance
 protected value
+Derived variant
+Derived variant

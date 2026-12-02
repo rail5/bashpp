@@ -1,8 +1,8 @@
 .+
-error:.+outerfunction_obj\.toPrimitive.*
+error:.+outerfunction_obj.*
+.+outerfunction_obj.toPrimitive.*
 .+
 .+
-.+
-error:.+outermethod_obj\.toPrimitive.*
-.+
+error:.+outermethod_obj.*
+.+outermethod_obj.toPrimitive.*
 .+

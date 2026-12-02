@@ -1,0 +1,66 @@
+# rvalue self reference
+var="echo fail"
+@class Test {
+	@public @method something {
+		echo "1"
+	}
+
+	@constructor {
+		var="&@this.something"
+	}
+}
+
+@Test object
+$var # "1"
+
+# rvalue external reference
+@class Test2 {
+	@public @method something {
+		echo "2"
+	}
+}
+
+@Test2 object2
+var="&@object2.something"
+$var "2"
+
+# lvalue self reference + lvalue external reference
+@class Test3 {
+	@public @method something {
+		echo "3"
+	}
+
+	@public @method something_else {
+		&@this.something
+	}
+}
+
+@Test3 object3
+&@object3.something # "3"
+@object3.something_else # "3"
+
+# rvalue external reference to virtual method (involves vtable lookup)
+
+@class Test4 {
+	@virtual @public @method something {
+		echo "4"
+	}
+}
+
+@Test4 object4
+var="&@object4.something"
+$var # "4"
+
+# rvalue self reference to virtual method (involves vtable lookup)
+
+@class Test5 {
+	@virtual @public @method something {
+		echo "5"
+	}
+
+	@constructor {
+		var="&@this.something"
+	}
+}
+@Test5 object5
+$var # "5"

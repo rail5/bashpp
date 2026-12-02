@@ -8,11 +8,8 @@ done
 
 @(echo "echo hi") # "hi"
 
-# Identical behavior check:
-# Both subshell substitutions and Bash-5.3's native supershells treat stdout/stderr as follows:
-# - stdout is captured
-# - stderr is printed as normal
-# Bash++ supershells (even in 5.2-compatibility mode) should behave identically
+# 1. Verify that supershells capture stdout, but allow stderr to pass through normally.
+#    This is the same behavior as subshell substitutions: stdout is redirected, stderr is allowed to pass.
 function something() {
 	>&2 echo "stderr"
 	echo "stdout"
@@ -22,3 +19,58 @@ echo "---" # "---"
 supershellCapture=@(something) # "stderr"
 echo "---" # "---"
 echo "Captured: '$supershellCapture'" # "Captured: 'stdout'"
+
+# 2. Verify that supershells are not closed scopes:
+#    an object created in a supershell should continue to exist after the supershell ends.
+#    Changes to the shell environment made within a supershell should persist.
+@class MyClass {
+	@public member="default value"
+
+	@public @method outputAndUpdateState {
+		echo "Outputting @this.member"
+		@this.member="updated value"
+	}
+}
+var=initial
+
+echo @(echo hi; var=new; @MyClass myObject) # "hi"
+# Object declared within a supershell, changes to the environment are preserved
+echo @myObject.member # "default value"
+echo $var # "new"
+# 3. Verify supershell evaluation order:
+#
+#    a. Supershells should be evaluated BEFORE the surrounding shell command is executed
+#       S.t., despite the fact that each individual command in a pipeline is executed in a subshell (due to shell semantics),
+#       the supershell itself is NOT executed in a subshell, and changes to the shell environment do persist.
+#
+#       If the supershell was only evaluated at the same time that the argument itself was evaluated,
+#       then the supershell would've been executed in the same subshell as the pipeline element. This would be wrong.
+#
+#    b. Supershells should be evaluated IF AND ONLY IF the surrounding shell command is going to be executed.
+#       I.e., `fail && @(rm -rf /)` should never evaluate the supershell, because that code path is not reached.
+#
+#    c. Supershells should be evaluated in left-to-right order as they appear in the surrounding shell command.
+
+#3a:
+echo "first" && echo @myObject.outputAndUpdateState | cat
+# "first"
+# "Outputting default value"
+echo @myObject.member # "updated value"
+
+@myObject.member="default value" # Reset for next test
+
+#3b:
+false && echo @myObject.outputAndUpdateState # No output, supershell not evaluated
+echo @myObject.member # "default value" (unchanged)
+
+#3c:
+@class Counter {
+	@public counter=0
+	@public @method fetchAndIncrement {
+		echo @this.counter
+		@this.counter=$((@this.counter + 1))
+	}
+}
+@Counter ct
+echo @ct.fetchAndIncrement @ct.fetchAndIncrement @ct.fetchAndIncrement # "0 1 2"
+# (Supershells evaluated left-to-right, counter incremented each time)

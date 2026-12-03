@@ -192,7 +192,7 @@ void yyerror(const char *s);
 %type <ASTNodePtr> doublequoted_string quote_contents string_interpolation
 
 %type <ASTNodePtr> valid_rvalue concatenatable_rvalue concatenated_rvalue
-%type <std::vector<ASTNodePtr>> sequence_of_rvalues
+%type <std::vector<ASTNodePtr>> sequence_of_rvalues maybe_sequence_of_rvalues
 %type <ASTNodePtr> value_assignment maybe_value_assignment
 %type <ASTNodePtr> object_assignment shell_variable_assignment
 
@@ -2433,8 +2433,13 @@ sequence_of_rvalues:
 	}
 	;
 
+maybe_sequence_of_rvalues:
+	/* empty */ { $$ = std::vector<ASTNodePtr>(); }
+	| sequence_of_rvalues { $$ = std::move($1); }
+	;
+
 bash_arithmetic_substitution:
-	BASH_ARITHMETIC_START sequence_of_rvalues BASH_ARITHMETIC_END {
+	BASH_ARITHMETIC_START maybe_sequence_of_rvalues BASH_ARITHMETIC_END {
 		auto node = std::make_unique<bpp::AST::BashArithmeticSubstitution>();
 		std::uint32_t line_number = @1.begin.line;
 		std::uint32_t column_number = @1.begin.column;

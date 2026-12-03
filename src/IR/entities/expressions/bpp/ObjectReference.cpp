@@ -52,16 +52,6 @@ bpp::CodeGen::CodeSegment ObjectReference::generateCode(bpp::CodeGen::CodeGenSta
 	std::string refString = current_address;
 	bool force_static_resolution = last->getName() == "super";
 
-	std::optional<std::string> temporary;
-	auto get_temporary = [&temporary, &result, state]() -> const std::string& {
-		if (!temporary.has_value()) {
-			temporary = "__ref" + std::to_string(state->get_new_temporary());
-			result.add_post_code("\nunset -n " + *temporary + "\n");
-		}
-
-		return *temporary;
-	};
-
 	auto objs = getReferenceChain().view();
 	if (!root->isPointer()) objs = objs.subspan(1);
 
@@ -75,16 +65,19 @@ bpp::CodeGen::CodeSegment ObjectReference::generateCode(bpp::CodeGen::CodeGenSta
 			return;
 		}
 
-		const auto& tmp = get_temporary();
+		auto tmp = "__ref" + std::to_string(state->get_new_temporary());
 		result.add_pre_code(
-			std::format("declare -n {}={} && ", tmp, t_rvalue)
+			std::format("declare -n {}={}", tmp, t_rvalue)
 		);
+		if (obj != last) result.add_pre_code(" && ");
+		result.add_post_code("\nunset -n " + tmp);
 		current_address = "${" + tmp + "}";
 		refString = current_address;
 	};
 
 	for (const auto* o : objs) handle_obj(o);
 	result.add_pre_code("\n");
+	result.add_post_code("\n");
 
 	if (getReferenceChain().hasMethod()) {
 		const auto* method = getReferenceChain().getMethod();

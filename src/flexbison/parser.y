@@ -787,7 +787,7 @@ valid_rvalue:
 	;
 
 array_assignment:
-	ARRAY_ASSIGNMENT_START statements ARRAY_ASSIGNMENT_END {
+	ARRAY_ASSIGNMENT_START maybe_sequence_of_rvalues ARRAY_ASSIGNMENT_END {
 		auto node = std::make_unique<bpp::AST::ArrayAssignment>();
 		std::uint32_t line_number = @1.begin.line;
 		std::uint32_t column_number = @1.begin.column;

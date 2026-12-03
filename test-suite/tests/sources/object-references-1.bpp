@@ -18,3 +18,113 @@ echo "@outer" # Echoes "Outer Instance"
 echo "@outer.inner" # Echoes "Inner Instance"
 echo "@outer.inner.inner" # Echoes "DeeperInner Instance"
 echo "@outer.inner.inner.inner" # Echoes "DeepestInner Instance"
+
+@class Object {
+	@public member="default value"
+}
+
+@class Example {
+	# Method takes 15 positional parameters, all named
+	# Verify that we're fetching each one correctly
+	@public @method doSomething a b c d e f g h i j k l m n o {
+		echo "a=$a"
+		echo "b=$b"
+		echo "c=$c"
+		echo "d=$d"
+		echo "e=$e"
+		echo "f=$f"
+		echo "g=$g"
+		echo "h=$h"
+		echo "i=$i"
+		echo "j=$j"
+		echo "k=$k"
+		echo "l=$l"
+		echo "m=$m"
+		echo "n=$n"
+		echo "o=$o"
+	}
+
+	@public @method doSomethingElse @Object* a @Object* b @Object* c @Object* d @Object* e @Object* f @Object* g @Object* h @Object* i @Object* j @Object* k @Object* l @Object* m @Object* n @Object* o {
+		echo "a=@a.member"
+		echo "b=@b.member"
+		echo "c=@c.member"
+		echo "d=@d.member"
+		echo "e=@e.member"
+		echo "f=@f.member"
+		echo "g=@g.member"
+		echo "h=@h.member"
+		echo "i=@i.member"
+		echo "j=@j.member"
+		echo "k=@k.member"
+		echo "l=@l.member"
+		echo "m=@m.member"
+		echo "n=@n.member"
+		echo "o=@o.member"
+	}
+}
+
+@Example ex
+@ex.doSomething A B C D E F G H I J K L M N O
+# "a=A"
+# "b=B"
+# "c=C"
+# "d=D"
+# "e=E"
+# "f=F"
+# "g=G"
+# "h=H"
+# "i=I"
+# "j=J"
+# "k=K"
+# "l=L"
+# "m=M"
+# "n=N"
+# "o=O"
+
+@Object oA
+@oA.member="A"
+@Object oB
+@oB.member="B"
+@Object oC
+@oC.member="C"
+@Object oD
+@oD.member="D"
+@Object oE
+@oE.member="E"
+@Object oF
+@oF.member="F"
+@Object oG
+@oG.member="G"
+@Object oH
+@oH.member="H"
+@Object oI
+@oI.member="I"
+@Object oJ
+@oJ.member="J"
+@Object oK
+@oK.member="K"
+@Object oL
+@oL.member="L"
+@Object oM
+@oM.member="M"
+@Object oN
+@oN.member="N"
+@Object oO
+@oO.member="O"
+
+@ex.doSomethingElse &@oA &@oB &@oC &@oD &@oE &@oF &@oG &@oH &@oI &@oJ &@oK &@oL &@oM &@oN &@oO
+# "a=A"
+# "b=B"
+# "c=C"
+# "d=D"
+# "e=E"
+# "f=F"
+# "g=G"
+# "h=H"
+# "i=I"
+# "j=J"
+# "k=K"
+# "l=L"
+# "m=M"
+# "n=N"
+# "o=O"

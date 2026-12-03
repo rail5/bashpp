@@ -31,7 +31,7 @@ bpp::CodeGen::CodeSegment MethodParameter::generateCode(bpp::CodeGen::CodeGenSta
 
 	if (getType() == nullptr) {
 		// Primitive type: retrieve the value from the corresponding positional parameter
-		code.add_main_code("local " + getName() + "=\"$" + std::to_string(index) + "\"\n");
+		code.add_main_code("local " + getName() + "=\"${" + std::to_string(index) + "}\"\n");
 	} else {
 		// Pointer to nonprimitive: per the Bash++ spec, this is an implicit dynamic cast to the expected type
 		// I.e., retrieve the corresponding positional parameter, run it through a dynamic cast, and assign the result to this pointer

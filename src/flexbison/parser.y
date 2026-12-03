@@ -2418,9 +2418,18 @@ arith_operator:
 sequence_of_rvalues:
 	valid_rvalue { $$ = std::vector<ASTNodePtr>(); $$.emplace_back(std::move($1)); }
 	| sequence_of_rvalues WS valid_rvalue {
-		auto node = std::move($1);
-		node.emplace_back(std::move($3));
-		$$ = std::move(node);
+		auto nodes = std::move($1);
+
+		auto ws_node = std::make_unique<bpp::AST::RawText>();
+		std::uint32_t line_number = @2.begin.line;
+		std::uint32_t column_number = @2.begin.column;
+		ws_node->setPosition(line_number, column_number);
+		ws_node->setEndPosition(@2.end.line, @2.end.column);
+		ws_node->setText($2);
+		nodes.emplace_back(std::move(ws_node));
+
+		nodes.emplace_back(std::move($3));
+		$$ = std::move(nodes);
 	}
 	;
 

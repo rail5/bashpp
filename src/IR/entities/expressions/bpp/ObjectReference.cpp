@@ -55,14 +55,14 @@ bpp::CodeGen::CodeSegment ObjectReference::generateCode(bpp::CodeGen::CodeGenSta
 	auto objs = getReferenceChain().view();
 	if (!root->isPointer()) objs = objs.subspan(1);
 
-	auto handle_obj = [&](const Object* obj) {
+	for (const auto* obj : objs) {
 		bpp_assert(obj != nullptr, "Object is nullptr in reference chain");
 		// rvalue becomes ${__temporary}__dmSuffix
 		std::string t_rvalue = current_address + obj->getAddress();
 		if (obj == root) t_rvalue = current_address;
 		if (obj == last && isAddressOf() && !getReferenceChain().hasMethod()) {
 			refString = t_rvalue;
-			return;
+			continue;
 		}
 
 		auto tmp = "__ref" + std::to_string(state->get_new_temporary());
@@ -73,11 +73,9 @@ bpp::CodeGen::CodeSegment ObjectReference::generateCode(bpp::CodeGen::CodeGenSta
 		result.add_post_code("\nunset -n " + tmp);
 		current_address = "${" + tmp + "}";
 		refString = current_address;
-	};
-
-	for (const auto* o : objs) handle_obj(o);
-	result.add_pre_code("\n");
-	result.add_post_code("\n");
+	}
+	if (!result.get_pre_code().empty()) result.add_pre_code("\n");
+	if (!result.get_post_code().empty()) result.add_post_code("\n");
 
 	if (getReferenceChain().hasMethod()) {
 		const auto* method = getReferenceChain().getMethod();

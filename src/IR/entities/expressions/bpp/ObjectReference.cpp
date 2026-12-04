@@ -49,31 +49,35 @@ bpp::CodeGen::CodeSegment ObjectReference::generateCode(bpp::CodeGen::CodeGenSta
 	const auto* last = getReferenceChain().getFinalObject();
 
 	std::string current_address = getCompleteAddressForObject(root, state);
-	std::string refString = current_address;
 	bool force_static_resolution = last->getName() == "super";
 
 	auto objs = getReferenceChain().view();
 	if (!root->isPointer()) objs = objs.subspan(1);
 
-	for (const auto* obj : objs) {
+	// If we're doing address-of (&@obj) and not calling a method,
+	// the final link IS the result, and shouldn't be wrapped in a nameref.
+	const bool leaf_is_result = isAddressOf() && !getReferenceChain().hasMethod();
+	if (leaf_is_result && !objs.empty()) objs = objs.first(objs.size() - 1);
+
+	for (std::size_t i = 0; i < objs.size(); ++i) {
+		const auto* obj = objs[i];
 		bpp_assert(obj != nullptr, "Object is nullptr in reference chain");
 		// rvalue becomes ${__temporary}__dmSuffix
-		std::string t_rvalue = current_address + obj->getAddress();
-		if (obj == root) t_rvalue = current_address;
-		if (obj == last && isAddressOf() && !getReferenceChain().hasMethod()) {
-			refString = t_rvalue;
-			continue;
-		}
+		const std::string address = (obj == root)
+			? current_address
+			: current_address + obj->getAddress();
 
-		auto tmp = "__ref" + std::to_string(state->get_new_temporary());
-		result.add_pre_code(
-			std::format("declare -n {}={}", tmp, t_rvalue)
-		);
-		if (obj != last) result.add_pre_code(" && ");
+		if (i != 0) result.add_pre_code(" && ");
+
+		const auto tmp = "__ref" + std::to_string(state->get_new_temporary());
+		result.add_pre_code(std::format("declare -n {}={}", tmp, address));
 		result.add_post_code("\nunset -n " + tmp);
 		current_address = "${" + tmp + "}";
-		refString = current_address;
 	}
+
+	std::string refString = current_address;
+	if (leaf_is_result && last != root) refString += last->getAddress();
+
 	if (!result.get_pre_code().empty()) result.add_pre_code("\n");
 	if (!result.get_post_code().empty()) result.add_post_code("\n");
 
@@ -95,14 +99,11 @@ bpp::CodeGen::CodeSegment ObjectReference::generateCode(bpp::CodeGen::CodeGenSta
 			call.add_main_code(method->getAddress() + " " + refString);
 		}
 
-		if (!isLvalue() && !isAddressOf()) {
-			// Rvalue method call: Implicit supershell
-			result.egalitarian_merge(bpp::IR::Supershell::wrap(state, std::move(call)));
-		} else {
-			// lvalue or explicit address-of:
-			// Either way, we write the method's address directly
-			result.egalitarian_merge(std::move(call));
-		}
+		// If rvalue method call: Implicit supershell
+		if (!isLvalue() && !isAddressOf()) call = Supershell::wrap(state, std::move(call));
+		// If lvalue or explicit address-of: either way, we write the method's address directly
+
+		result.egalitarian_merge(std::move(call));
 
 		return result; // TODO(@rail5): HACK. Early return in special-case. Unify procedure.
 	}

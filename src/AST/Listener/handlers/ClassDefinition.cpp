@@ -71,13 +71,28 @@ void Listener::enter(ClassDefinition* node) {
 	// __new, __delete, __copy, __constructor, __destructor
 	// As well as a default 'toPrimitive' method
 	// The contents of these methods will be filled in later
+
 	auto new_method = std::make_unique<bpp::IR::Builtins::SystemMethod>(bpp::IR::Builtins::SystemMethod::Type::NEW);
 	new_method->inherit(class_entity.get());
-	auto requested_address_param = std::make_unique<bpp::IR::RequestedAddressParam>(class_entity.get());
+
+	auto noop_param = std::make_unique<bpp::IR::NoOpParam>();
+	noop_param->inherit(new_method.get());
+	if (!new_method->addParameter(std::move(noop_param))) {
+		throw bpp::ErrorHandling::InternalError("Failed to add no-op parameter to __new method");
+	}
+
+	auto writeout_param = std::make_unique<bpp::IR::MethodParameter>("__writeOut");
+	writeout_param->inherit(new_method.get());
+	if (!new_method->addParameter(std::move(writeout_param))) {
+		throw bpp::ErrorHandling::InternalError("Failed to add write-out parameter to __new method");
+	}
+
+	auto requested_address_param = std::make_unique<bpp::IR::MethodParameter>("__reqAddr");
 	requested_address_param->inherit(new_method.get());
 	if (!new_method->addParameter(std::move(requested_address_param))) {
 		throw bpp::ErrorHandling::InternalError("Failed to add requested address parameter to __new method");
 	}
+
 	new_method->setScope(bpp::IR::VisibilityScope::PUBLIC);
 	new_method->setIsDefaulted(true);
 

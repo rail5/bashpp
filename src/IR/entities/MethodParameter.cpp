@@ -109,34 +109,6 @@ PRETTYPRINT_IMPLEMENTATION(UnverifiedThisPtr, {
 	return os;
 })
 
-RequestedAddressParam::RequestedAddressParam(const Class* containing_class) : ThisPtr(containing_class) {
-	setAddressType(Components::Addressable::AddressType::ABSOLUTE);
-}
-
-bpp::CodeGen::CodeSegment RequestedAddressParam::generateCode(bpp::CodeGen::CodeGenState* state, std::uint32_t /*index*/) const {
-	bpp_assert(state != nullptr, "State pointer is null");
-	bpp_assert(state->in_method(), "Must be generating code for a method");
-
-	const auto* cls = getContainingClass();
-	bpp_assert(cls != nullptr, "Containing class is null");
-	bpp::CodeGen::CodeSegment code;
-
-	code.add_pre_code("local __this=$1\n");
-
-	code.add_pre_code(R"EOF(if [[ -z "${__this}" ]]; then
-	while : ; do
-		__this="bpp__)EOF" + cls->getName() + R"EOF(__$RANDOM$RANDOM$RANDOM$RANDOM"
-		local __vpVar="${__this}____vPointer"
-		[[ -z "${!__vpVar+x}" ]] && break
-	done
-fi
-)EOF");
-
-	code.add_post_code("shift 1\n"); // Shift the positional parameters to remove the `this` argument
-
-	return code;
-}
-
 CopyFromParam::CopyFromParam(const Class* containing_class) : ThisPtr(containing_class, "source") {
 	setAddressType(Components::Addressable::AddressType::ABSOLUTE);
 }
@@ -163,5 +135,7 @@ bpp::CodeGen::CodeSegment CopyFromParam::generateCode(bpp::CodeGen::CodeGenState
 
 	return code;
 }
+
+NoOpParam::NoOpParam() : MethodParameter("") {}
 
 } // namespace bpp::IR

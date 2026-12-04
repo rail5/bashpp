@@ -1,0 +1,143 @@
+@class Innermost {
+	@public innermostMember="innermost default"
+	@constructor {
+		echo "Initialized Innermost object @this"
+	}
+}
+
+@class Inner {
+	@public @Innermost innermostObj
+	@public innerMember="inner default"
+	@constructor {
+		echo "Initialized Inner object @this"
+	}
+}
+
+@class Outer {
+	@public @Inner innerObj
+	@public outerMember="outer default"
+	@constructor {
+		echo "Initialized Outer object @this"
+	}
+}
+
+@class Outermost {
+	@public @Innermost a
+	@public @Inner b
+	@public @Outer c
+	@public outermostMember="outermost default"
+	@constructor {
+		echo "Initialized Outermost object @this"
+	}
+}
+
+# Initialization in local scope
+# (where object instantiations should be localized and happen differently)
+localScopeFunc() {
+	echo "local init"
+	@Outermost obj
+	# "Initialized Innermost object {address of obj.a}"
+	# "Initialized Innermost object {address of obj.b.innermostObj}"
+	# "Initialized Inner object {address of obj.b}"
+	# "Initialized Innermost object {address of obj.c.innerObj.innermostObj}"
+	# "Initialized Inner object {address of obj.c.innerObj}"
+	# "Initialized Outer object {address of obj.c}"
+	# "Initialized Outermost object {address of obj}"
+
+	echo @obj.a.innermostMember # "innermost default"
+	echo @obj.b.innermostObj.innermostMember # "innermost default"
+	echo @obj.b.innerMember # "inner default"
+	echo @obj.c.innerObj.innermostObj.innermostMember # "innermost default"
+	echo @obj.c.innerObj.innerMember # "inner default"
+	echo @obj.c.outerMember # "outer default"
+	echo @obj.outermostMember # "outermost default"
+
+	@obj.a.toPrimitive # "Innermost Instance"
+	@obj.b.innermostObj.toPrimitive # "Innermost Instance"
+	@obj.b.toPrimitive # "Inner Instance"
+	@obj.c.innerObj.innermostObj.toPrimitive # "Innermost Instance"
+	@obj.c.innerObj.toPrimitive # "Inner Instance"
+	@obj.c.toPrimitive # "Outer Instance"
+	@obj.toPrimitive # "Outermost Instance"
+
+	echo "local ptr init"
+	@Outermost* ptr=@new Outermost
+	# "Initialized Innermost object {address of ptr.a}"
+	# "Initialized Innermost object {address of ptr.b.innermostObj}"
+	# "Initialized Inner object {address of ptr.b}"
+	# "Initialized Innermost object {address of ptr.c.innerObj.innermostObj}"
+	# "Initialized Inner object {address of ptr.c.innerObj}"
+	# "Initialized Outer object {address of ptr.c}"
+	# "Initialized Outermost object {address pointed to by ptr}"
+
+	echo @ptr.a.innermostMember # "innermost default"
+	echo @ptr.b.innermostObj.innermostMember # "innermost default"
+	echo @ptr.b.innerMember # "inner default"
+	echo @ptr.c.innerObj.innermostObj.innermostMember # "innermost default"
+	echo @ptr.c.innerObj.innerMember # "inner default"
+	echo @ptr.c.outerMember # "outer default"
+	echo @ptr.outermostMember # "outermost default"
+
+	@ptr.a.toPrimitive # "Innermost Instance"
+	@ptr.b.innermostObj.toPrimitive # "Innermost Instance"
+	@ptr.b.toPrimitive # "Inner Instance"
+	@ptr.c.innerObj.innermostObj.toPrimitive # "Innermost Instance"
+	@ptr.c.innerObj.toPrimitive # "Inner Instance"
+	@ptr.c.toPrimitive # "Outer Instance"
+	@ptr.toPrimitive # "Outermost Instance"
+}
+
+localScopeFunc
+
+echo "global init"
+# Initialization in global scope
+@Outermost obj
+# "Initialized Innermost object {address of obj.a}"
+# "Initialized Innermost object {address of obj.b.innermostObj}"
+# "Initialized Inner object {address of obj.b}"
+# "Initialized Innermost object {address of obj.c.innerObj.innermostObj}"
+# "Initialized Inner object {address of obj.c.innerObj}"
+# "Initialized Outer object {address of obj.c}"
+# "Initialized Outermost object {address of obj}"
+
+echo @obj.a.innermostMember # "innermost default"
+echo @obj.b.innermostObj.innermostMember # "innermost default"
+echo @obj.b.innerMember # "inner default"
+echo @obj.c.innerObj.innermostObj.innermostMember # "innermost default"
+echo @obj.c.innerObj.innerMember # "inner default"
+echo @obj.c.outerMember # "outer default"
+echo @obj.outermostMember # "outermost default"
+
+@obj.a.toPrimitive # "Innermost Instance"
+@obj.b.innermostObj.toPrimitive # "Innermost Instance"
+@obj.b.toPrimitive # "Inner Instance"
+@obj.c.innerObj.innermostObj.toPrimitive # "Innermost Instance"
+@obj.c.innerObj.toPrimitive # "Inner Instance"
+@obj.c.toPrimitive # "Outer Instance"
+@obj.toPrimitive # "Outermost Instance"
+
+echo "global ptr init"
+@Outermost* ptr=@new Outermost
+# "Initialized Innermost object {address of ptr.a}"
+# "Initialized Innermost object {address of ptr.b.innermostObj}"
+# "Initialized Inner object {address of ptr.b}"
+# "Initialized Innermost object {address of ptr.c.innerObj.innermostObj}"
+# "Initialized Inner object {address of ptr.c.innerObj}"
+# "Initialized Outer object {address of ptr.c}"
+# "Initialized Outermost object {address pointed to by ptr}"
+
+echo @ptr.a.innermostMember # "innermost default"
+echo @ptr.b.innermostObj.innermostMember # "innermost default"
+echo @ptr.b.innerMember # "inner default"
+echo @ptr.c.innerObj.innermostObj.innermostMember # "innermost default"
+echo @ptr.c.innerObj.innerMember # "inner default"
+echo @ptr.c.outerMember # "outer default"
+echo @ptr.outermostMember # "outermost default"
+
+@ptr.a.toPrimitive # "Innermost Instance"
+@ptr.b.innermostObj.toPrimitive # "Innermost Instance"
+@ptr.b.toPrimitive # "Inner Instance"
+@ptr.c.innerObj.innermostObj.toPrimitive # "Innermost Instance"
+@ptr.c.innerObj.toPrimitive # "Inner Instance"
+@ptr.c.toPrimitive # "Outer Instance"
+@ptr.toPrimitive # "Outermost Instance"

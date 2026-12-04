@@ -19,7 +19,7 @@
 	@constructor {
 		echo 2
 	}
-	
+
 	@destructor {
 		echo B
 	}
@@ -29,7 +29,7 @@
 	@constructor {
 		echo 3
 	}
-	
+
 	@destructor {
 		echo C
 	}

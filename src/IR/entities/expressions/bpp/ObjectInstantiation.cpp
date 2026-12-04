@@ -39,18 +39,16 @@ bpp::CodeGen::CodeSegment ObjectInstantiation::heapLikeInstantiation(bpp::CodeGe
 
 	auto* new_method = type->getMethod_UNSAFE("__new");
 
-	if (state->should_declare_local()) result.add_main_code("local ");
-	result.add_main_code("__newAddress=");
-	result.egalitarian_merge(Supershell::wrap(state, new_method->getAddress()));
-	result.add_main_code("\n");
+	// Call __new, and request a writeout to a temporary variable, which will be the result of this expression.
+	const std::string tmp = "__new" + std::to_string(state->get_new_temporary());
+	result.add_main_code(std::format("declare {}=0\n", tmp));
+	result.add_main_code(std::format("{} {}\n", new_method->getAddress(), tmp));
 
 	result.collapse_to_pre_code();
 
-	result.absorb_all_to_pre(type->callConstructors(state, "${__newAddress}"));
+	result.add_main_code("${" + tmp + "}");
 
-	result.add_main_code("${__newAddress}");
-
-	if (!state->should_declare_local()) result.add_post_code("\nunset __newAddress\n");
+	if (!state->should_declare_local()) result.add_post_code("\nunset " + tmp + "\n");
 
 	return result;
 }
@@ -71,12 +69,13 @@ bpp::CodeGen::CodeSegment ObjectInstantiation::stackLikeInstantiation(bpp::CodeG
 	if (state->should_localize_object_instantiation()) {
 		bpp_assert(new_method->is<Builtins::SystemMethod>(), "Class " + type->getName() + " has a non-SystemMethod __new method");
 		const auto* new_sys_method = static_cast<const Builtins::SystemMethod*>(new_method);
-		result.egalitarian_merge(new_sys_method->generateInlineNewCode(state, true, getCompleteAddressForObject(stackLikeObject, state)));
+		result.egalitarian_merge(new_sys_method->generateNewCode(
+			state, true, std::nullopt,
+			getCompleteAddressForObject(stackLikeObject, state)));
 	} else {
-		result.add_main_code(new_method->getAddress() + " " + requested_address + " >/dev/null\n");
+		result.add_main_code(new_method->getAddress() + " 0 " + requested_address + "\n");
 	}
 
-	result.absorb_all_to_main(type->callConstructors(state, requested_address));
 	result.add_main_code("bpp____push_objectStack \"" + requested_address + "\"\n");
 	state->requires_global_object_stack = true;
 	state->requires_vtable_lookup_function = true;

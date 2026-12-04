@@ -1,0 +1,88 @@
+local init
+Initialized Innermost object bpp__.+
+Initialized Innermost object bpp__.+
+Initialized Inner object bpp__.+
+Initialized Innermost object bpp__.+
+Initialized Inner object bpp__.+
+Initialized Outer object bpp__.+
+Initialized Outermost object bpp__.+
+innermost default
+innermost default
+inner default
+innermost default
+inner default
+outer default
+outermost default
+Innermost Instance
+Innermost Instance
+Inner Instance
+Innermost Instance
+Inner Instance
+Outer Instance
+Outermost Instance
+local ptr init
+Initialized Innermost object bpp__.+
+Initialized Innermost object bpp__.+
+Initialized Inner object bpp__.+
+Initialized Innermost object bpp__.+
+Initialized Inner object bpp__.+
+Initialized Outer object bpp__.+
+Initialized Outermost object bpp__.+
+innermost default
+innermost default
+inner default
+innermost default
+inner default
+outer default
+outermost default
+Innermost Instance
+Innermost Instance
+Inner Instance
+Innermost Instance
+Inner Instance
+Outer Instance
+Outermost Instance
+global init
+Initialized Innermost object bpp__.+
+Initialized Innermost object bpp__.+
+Initialized Inner object bpp__.+
+Initialized Innermost object bpp__.+
+Initialized Inner object bpp__.+
+Initialized Outer object bpp__.+
+Initialized Outermost object bpp__.+
+innermost default
+innermost default
+inner default
+innermost default
+inner default
+outer default
+outermost default
+Innermost Instance
+Innermost Instance
+Inner Instance
+Innermost Instance
+Inner Instance
+Outer Instance
+Outermost Instance
+global ptr init
+Initialized Innermost object bpp__.+
+Initialized Innermost object bpp__.+
+Initialized Inner object bpp__.+
+Initialized Innermost object bpp__.+
+Initialized Inner object bpp__.+
+Initialized Outer object bpp__.+
+Initialized Outermost object bpp__.+
+innermost default
+innermost default
+inner default
+innermost default
+inner default
+outer default
+outermost default
+Innermost Instance
+Innermost Instance
+Inner Instance
+Innermost Instance
+Inner Instance
+Outer Instance
+Outermost Instance

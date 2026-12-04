@@ -2,7 +2,7 @@
 	@private var="private"
 	@protected var2="protected"
 	@public var3="public"
-	
+
 	@virtual @public @method run {
 		# No errors should be generated from this method
 		echo @this.var

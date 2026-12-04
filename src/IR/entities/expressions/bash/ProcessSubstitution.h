@@ -20,7 +20,7 @@ class ProcessSubstitution : public LocalScope {
 	public:
 		ProcessSubstitution() = delete;
 		explicit ProcessSubstitution(const RawCode& substitution_start) : m_substitution_start(substitution_start) {}
-		
+
 		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;
 		PRETTYPRINT_OVERRIDE();
 };

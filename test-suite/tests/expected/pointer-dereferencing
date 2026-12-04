@@ -1,4 +1,4 @@
-bpp__MyClass__[0-9]+
+bpp__.+
 MyClass Instance
 default value
 default value
@@ -6,16 +6,16 @@ Displaying default value
 Displaying default value
 Displaying default value
 Displaying default value
-.+line [0-9]+: bpp__MyClass__[0-9]+: command not found
+.+line [0-9]+: bpp__.+: command not found
 MyClass Instance
 hello
 hello
-bpp__MyClass__[0-9]+
+bpp__.+
 default value
 default value
 bpp.+__containingObject
 ContainingClass Instance
-bpp__MyClass__[0-9]+
+bpp__.+
 MyClass Instance
 default value
 default value
@@ -23,7 +23,7 @@ Displaying default value
 Displaying default value
 Displaying default value
 Displaying default value
-.+line [0-9]+: bpp__MyClass__[0-9]+: command not found
+.+line [0-9]+: bpp__.+: command not found
 MyClass Instance
 .+line [0-9]+: bpp.+__containingObject: command not found
 ContainingClass Instance

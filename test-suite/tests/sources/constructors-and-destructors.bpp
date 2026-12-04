@@ -1,11 +1,11 @@
 @class Person {
 	@public name
-	
+
 	@constructor {
 		@this.name="John Q. Public"
 		echo "Constructor called: @this.name"
 	}
-	
+
 	@destructor {
 		echo "Destructing @this.name"
 	}

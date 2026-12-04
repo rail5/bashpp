@@ -33,10 +33,34 @@ class SystemMethod : public Method {
 		SystemMethod() = delete;
 		explicit SystemMethod(Type type) : Method(getNameForType(type)), type(type) {}
 
-		bpp::CodeGen::CodeSegment generateInlineNewCode(
+		/**
+		 * @brief Generate the code for the __new method,
+		 * either inlined at the call-site,
+		 * or as the body of the __new method itself.
+		 *
+		 * __new takes 2 parameters: WriteOut, and RequestedAddress.
+		 * If a RequestedAddress is provided, the new object will be initialized at that address.
+		 * If no RequestedAddress is provided, a new address will be generated at runtime.
+		 * If a WriteOut variable is provided, the new object's address will be written to that variable.
+		 * If no WriteOut variable is provided, the new object's address will not be returned.
+		 *
+		 * If comptime_writeout or comptime_reqaddr are provided, this elevates them to compile-time parameters,
+		 * which is only allowed if we're inlining __new.
+		 *
+		 * Both comptime_writeout and comptime_reqaddr cannot be provided at the same time, because that would be redundant.
+		 * If inlining new, EXACTLY ONE of comptime_writeout or comptime_reqaddr must be provided (not both, not neither).
+		 *
+		 * @param state The current code generation state
+		 * @param inline_new Whether to generate the code for the __new method itself, or to inline it at the call-site
+		 * @param comptime_writeout Optional compile-time write-out variable name (only allowed if inlining __new AND no comptime_reqaddr is provided)
+		 * @param comptime_reqaddr Optional compile-time requested address (only allowed if inlining __new AND no comptime_writeout is provided)
+		 */
+		bpp::CodeGen::CodeSegment generateNewCode(
 			bpp::CodeGen::CodeGenState* state,
-			bool localize,
-			std::optional<std::string> requested_address = std::nullopt) const;
+			bool inline_new,
+			std::optional<std::string> comptime_writeout,
+			std::optional<std::string> comptime_reqaddr) const;
+
 		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;
 		PRETTYPRINT_OVERRIDE();
 

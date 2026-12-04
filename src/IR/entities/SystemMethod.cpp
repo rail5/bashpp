@@ -32,8 +32,7 @@ bpp::CodeGen::CodeSegment SystemMethod::generateCode(bpp::CodeGen::CodeGenState*
 
 	switch (type) {
 		case Type::NEW:
-			result.egalitarian_merge(generateInlineNewCode(state, false));
-			result.add_main_code("\necho ${__this}\n"); // __new should echo the address of the new object, so that it can be captured by the caller
+			result.egalitarian_merge(generateNewCode(state, false, std::nullopt, std::nullopt));
 			break;
 		case Type::COPY:
 			result.egalitarian_merge(generateCopyCode(state));
@@ -52,24 +51,81 @@ bpp::CodeGen::CodeSegment SystemMethod::generateCode(bpp::CodeGen::CodeGenState*
 	return result;
 }
 
-bpp::CodeGen::CodeSegment SystemMethod::generateInlineNewCode(
+bpp::CodeGen::CodeSegment SystemMethod::generateNewCode(
 	bpp::CodeGen::CodeGenState* state,
-	bool localize,
-	std::optional<std::string> requested_address
+	bool inline_new,
+	std::optional<std::string> comptime_writeout,
+	std::optional<std::string> comptime_reqaddr
 ) const {
 	bpp_assert(state != nullptr, "State pointer is null");
 	bpp_assert(type == Type::NEW, "System method type is not NEW");
 
-	std::string obj_address = "${__this}";
-
-	if (requested_address) obj_address = *requested_address;
-
 	const auto* cls = getContainingClass();
 	bpp_assert(cls != nullptr, "Containing class is null");
 
+	// Verify: if !inline_new, comptime_writeout and comptime_reqaddr must NOT be provided (they are runtime parameters)
+	// Providing them explicitly elevates them to compile-time parameters, which is only allowed if we're inlining __new
+	bpp_assert(inline_new || (!comptime_writeout.has_value() && !comptime_reqaddr.has_value()), "If not inlining __new, comptime_writeout and comptime_reqaddr must not be provided");
+
+	// Verify: if inline_new, EXACTLY ONE OF comptime_writeout or comptime_reqaddr must be provided (not both, not neither)
+	bpp_assert(!inline_new || (comptime_writeout.has_value() != comptime_reqaddr.has_value()), "If inlining __new, exactly one of comptime_writeout or comptime_reqaddr must be provided (not both, not neither)");
+
 	bpp::CodeGen::CodeSegment result;
 
-	if (localize) result.add_pre_code("local " + obj_address + "____vPointer\n");
+	// __new takes 2 arguments: __writeOut and __reqAddr
+	// If __reqAddr is provided, this acts as "placement new" (i.e., the object is created at the requested address)
+	//    otherwise, a new address is generated at runtime
+	// If __writeOut != 0, the new object's address is written to the variable named by __writeOut
+
+	//std::string obj_address = comptime_reqaddr;
+	//if (obj_address.empty()) obj_address = "${__reqAddr}"; // Fetch runtime __reqAddr parameter if not provided at compile-time
+	std::string obj_address;
+	if (!inline_new) {
+		// 1. We're inside the actual __new method
+		// Fetch the __reqAddr runtime parameter
+		obj_address = "__reqAddr";
+	} else if (comptime_reqaddr) {
+		// 2. We're inlining __new at the call-site, and a compile-time requested address has been provided
+		// Use that address directly
+		obj_address = *comptime_reqaddr;
+	} else if (comptime_writeout) {
+		// 3. We're inlining __new at the call-site, and a compile-time write-out variable has been provided
+		// Generate a new address at runtime
+		// The following temporary will store the address until it's finalized and ready to be written out
+		obj_address = "__ref" + std::to_string(state->get_new_temporary());
+		result.add_pre_code(std::format("local {}\n", obj_address));
+		result.add_post_code(std::format("unset {}\n", obj_address));
+	}
+
+	auto runtime_generate_address = [&obj_address]() {
+		const std::string deref = "${" + obj_address + "}";
+		const std::string result = std::format(
+			"while : ; do\n"
+			"printf -v {} '%s' bpp__$RANDOM$RANDOM$RANDOM$RANDOM\n"
+			"[[ ! -v {}____vPointer ]] && break\n"
+			"done\n",
+			obj_address, deref
+		);
+		obj_address = deref;
+		return result;
+	};
+
+	if (!inline_new) {
+		// Code placed inside actual __new method, invoked at runtime
+		// Should attempt to fetch __reqAddr and generate if not provided
+		result.add_pre_code("if [[ -z \"${__reqAddr}\" ]]; then\n");
+		result.add_pre_code(runtime_generate_address());
+		result.add_pre_code("fi\n");
+	} else if (comptime_writeout) {
+		// We know:
+		// 1. Code is being inlined at the call-site
+		// 2. A writeout has been requested
+		// 3. A particular address has NOT been requested (otherwise, the writeout would be redundant)
+		// Generate address at runtime and prepare to store it in the variable named by comptime_writeout
+		result.add_pre_code(runtime_generate_address());
+	}
+
+	if (inline_new) result.add_pre_code("local " + obj_address + "____vPointer\n");
 	result.add_pre_code("printf -v \"" + obj_address + "____vPointer\" '%s' \"bpp__" + cls->getName() + "____vTable\"\n");
 
 	for (const auto& dm : cls->getAllDatamembers()) {
@@ -83,7 +139,7 @@ bpp::CodeGen::CodeSegment SystemMethod::generateInlineNewCode(
 
 			result.add_main_code(default_value_code.move_pre_code());
 
-			if (localize) result.add_main_code("local " + obj_address + dm->getAddress() + "\n");
+			if (inline_new) result.add_main_code("local " + obj_address + dm->getAddress() + "\n");
 			result.add_main_code("local -n __ref=" + obj_address + dm->getAddress());
 			result.add_main_code("\n__ref");
 			result.add_main_code(default_value_code.move_main_code());
@@ -102,19 +158,34 @@ bpp::CodeGen::CodeSegment SystemMethod::generateInlineNewCode(
 		bpp_assert(dm_new_method->is<SystemMethod>(), "Class " + dm_cls->getName() + " has a non-SystemMethod __new method");
 		const auto* dm_new_sys_method = static_cast<const SystemMethod*>(dm_new_method);
 
-		if (localize) {
-			// Recursively localize 'new' for the data member
-			result.absorb_all_to_main(dm_new_sys_method->generateInlineNewCode(state, localize, requested_address));
-			// FIXME(@rail5): Cannot initialize dm at same address as outer object
-			// Address should be runtime determined, but still local
-			// Determinstic address should be a pointer to runtime-determined address
+		if (inline_new) {
+			// Recursively inline 'new' for the data member
+			result.add_main_code(std::format("local {}\n", obj_address + dm->getAddress()));
+			result.absorb_all_to_main(dm_new_sys_method->generateNewCode(
+				state, true,
+				obj_address + dm->getAddress(), std::nullopt
+			));
 		} else {
-			// If not localizing, call the __new method in a supershell, and assign its output to the datamember
-			result.add_main_code("printf -v \"" + obj_address + dm->getAddress() + "\" '%s' \"");
-			result.egalitarian_merge(bpp::IR::Supershell::wrap(state, dm_new_sys_method->getAddress()));
-			result.add_main_code("\"\n");
+			// If not localizing, call __new and request a write-out to the dm's address
+			result.add_main_code(
+				std::format("{} {}\n",
+					dm_new_sys_method->getAddress(),
+					obj_address + dm->getAddress()
+				)
+			);
 		}
 	}
+
+	if (!inline_new) {
+		result.add_main_code("if [[ \"${__writeOut}\" != 0 ]]; then\n");
+		result.add_main_code("printf -v \"${__writeOut}\" '%s' " + obj_address);
+		result.add_main_code("\nfi\n");
+	} else if (comptime_writeout) {
+		result.add_main_code(std::format("printf -v \"{}\" '%s' {}\n", *comptime_writeout, obj_address));
+	}
+
+	// Call constructors for the class itself at the end of __new
+	result.absorb_all_to_main(cls->callConstructors(state, obj_address));
 
 	return result;
 }

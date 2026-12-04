@@ -17,7 +17,7 @@
 	@virtual @public @method something {
 		echo "Base class"
 	}
-	
+
 	@public @method nonVirtual {
 		echo "Non-virtual method in base class"
 	}

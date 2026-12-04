@@ -58,18 +58,6 @@ class UnverifiedThisPtr : public ThisPtr {
 };
 
 /**
- * @brief A special parameter passed to __new, which is the optional requested address of the new object to be created.
- * If the caller does not specify a requested address, this parameter will be empty, and the __new method will generate a new address for the object.
- */
-class RequestedAddressParam : public ThisPtr {
-	public:
-		RequestedAddressParam() = delete;
-		explicit RequestedAddressParam(const Class* containing_class);
-
-		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state, std::uint32_t index) const override;
-};
-
-/**
  * @brief A special parameter passed to __copy, which is the address of the object to be copied from.
  */
 class CopyFromParam : public ThisPtr {
@@ -80,6 +68,13 @@ class CopyFromParam : public ThisPtr {
 		std::string getAddress() const override { return "__source"; }
 
 		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state, std::uint32_t index) const override;
+};
+
+class NoOpParam : public MethodParameter {
+	public:
+		NoOpParam();
+		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* /*state*/, std::uint32_t /*index*/) const override { return {}; }
+		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* /*state*/) const override { return {}; }
 };
 
 } // namespace bpp::IR

@@ -90,7 +90,7 @@ std::string Entity::getCompleteAddressForObject(const Object* object, const bpp:
 
 	bpp_assert(object->getAddressType() == Components::Addressable::AddressType::SCOPEFRAME_RELATIVE,
 		"Object " + object->getName() + " has an unsupported address type for getCompleteAddressForObject: " + std::to_string(static_cast<std::uint8_t>(object->getAddressType())));
-	
+
 	const auto* owning_code_entity = object->getParentEntity();
 
 	if (owning_code_entity == static_cast<const Entity*>(object->getContainingProgram())) {

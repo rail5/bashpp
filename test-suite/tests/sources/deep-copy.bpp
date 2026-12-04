@@ -32,3 +32,32 @@ echo @outer1.member	# "modified outer value"
 
 echo @outer2.inner.member # "changed again"
 echo @outer2.member	# "changed outer again"
+
+localScopeFunc() {
+	@Outer outer3
+	@Outer outer4
+	@outer4.inner.member="modified value"
+	@outer4.member="modified outer value"
+
+	echo @outer3.inner.member # "default value"
+	echo @outer3.member # "outer value"
+
+	echo @outer4.inner.member # "modified value"
+	echo @outer4.member # "modified outer value"
+
+	@outer3=@outer4
+
+	echo @outer3.inner.member # "modified value"
+	echo @outer3.member # "modified outer value"
+
+	@outer4.inner.member="changed again"
+	@outer4.member="changed outer again"
+
+	echo @outer3.inner.member # "modified value"
+	echo @outer3.member	# "modified outer value"
+
+	echo @outer4.inner.member # "changed again"
+	echo @outer4.member	# "changed outer again"
+}
+
+localScopeFunc

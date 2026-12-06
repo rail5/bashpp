@@ -70,6 +70,7 @@ bpp::CodeGen::CodeSegment BashPipeline::generateCode(bpp::CodeGen::CodeGenState*
 		case ExitPointType::NO_EXIT: break; // This pipeline does not cause an exit, no special procedure needed
 		case ExitPointType::FUNCTION_EXIT:
 			{
+				if (!state->requires_global_object_stack) break; // If no global object stack, then no objects to destroy
 				const Entity* containing_function = state->latest_function_or_method();
 				if (!containing_function) break; // 'return' is invalid here, destroy nothing
 
@@ -92,6 +93,7 @@ bpp::CodeGen::CodeSegment BashPipeline::generateCode(bpp::CodeGen::CodeGenState*
 			}
 		case ExitPointType::PROGRAM_EXIT:
 			// Omitting the argument means "destroy everything"
+			if (!state->requires_global_object_stack) break;
 			result.add_pre_code("\nbpp____destroy_objectStack\n");
 			break;
 	}

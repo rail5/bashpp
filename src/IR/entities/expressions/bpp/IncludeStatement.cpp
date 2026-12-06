@@ -22,11 +22,15 @@ bpp::CodeGen::CodeSegment IncludeStatement::generateCode(bpp::CodeGen::CodeGenSt
 		bpp::CodeGen::CodeSegment result;
 		const auto path = getRuntimePath().string();
 		result.add_main_code(
-			"if ! source \"" + path + "\"; then\n"
-			"\t>&2 echo \"Bash++: Error: Failed to include file '" + path + "'\"\n"
-			"\tbpp____destroy_objectStack\n"
-			"\texit 1\n"
-			"fi\n"
+			std::format(
+				"if ! source \"{}\"; then\n"
+				"\t>&2 echo \"Bash++: Error: Failed to include file '{}'\"\n"
+				"{}"
+				"\texit 1\n"
+				"fi\n",
+				path, path,
+				state->requires_global_object_stack ? "\tbpp____destroy_objectStack\n" : ""
+			)
 		);
 		return result;
 	} else {

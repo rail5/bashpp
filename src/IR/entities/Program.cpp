@@ -139,7 +139,7 @@ bpp::CodeGen::CodeSegment Program::generateCode(bpp::CodeGen::CodeGenState* stat
 	code.absorb_all_to_main(CodeEntity::generateCode(state));
 	if (!state->library_mode) code.absorb_all_to_main(destroyScopeFrame(state));
 
-	if (!state->requires_global_object_stack) {
+	if (!state->requires_global_object_stack && state->library_mode) {
 		code.add_pre_code("if ! type bpp____destroy_objectStack &>/dev/null; then\nbpp____destroy_objectStack() { return 0; }\nfi\n");
 		// Why?
 		// Suppose two files, A and B, are compiled separately, and 'A' dynamically includes 'B'.
@@ -152,11 +152,14 @@ bpp::CodeGen::CodeSegment Program::generateCode(bpp::CodeGen::CodeGenState* stat
 		//
 		// So, just in case the full program doesn't require a global object stack, we add a no-op destroy_objectStack function here,
 		// so that we don't get any "command not found" errors.
+		//
+		// This only applies if we're compiling a dynamic library (library_mode = true)
+		// If a standalone program, then state->requires_global_object_stack is definitive.
 	}
 
 	code.absorb_all_to_pre(this->global_object_stack_function->generateCode(state, state->requires_global_object_stack));
 
-	code.add_pre_code("declare -a __scopeFrames\n");
+	if (!state->scope_frames.empty()) code.add_pre_code("declare -a __scopeFrames\n");
 
 	if (state->target_bash_version < BashVersion{5, 3}) {
 		code.absorb_all_to_pre(this->supershell_function->generateCode(state, state->requires_supershell_function));

@@ -46,14 +46,18 @@ bpp::CodeGen::CodeSegment BashBreakOrContinueCommand::generateCode(bpp::CodeGen:
 	result.add_pre_code("__bcArg=${__loopDepth}\n");
 
 	// 3. Unwind the object stack to the appropriate depth
-	result.add_pre_code("while [[ ${#__loopFrames[@]} -gt 0 ]] && [[ ${__loopDepth} -gt 0 ]]; do\n");
-	result.add_pre_code("while [[ ${#__scopeFrames[@]} -ge ${__loopFrames[-1]} ]]; do\n");
-	result.add_pre_code("bpp____destroy_objectStack ${__scopeFrames[-1]}\n");
-	result.add_pre_code("unset __scopeFrames[-1]\n");
-	result.add_pre_code("done\n");
-	result.add_pre_code("unset __loopFrames[-1]\n");
-	result.add_pre_code("__loopDepth=$((__loopDepth - 1))\n");
-	result.add_pre_code("done\n");
+	if (state->requires_global_object_stack) {
+		result.add_pre_code(
+			"while [[ ${#__loopFrames[@]} -gt 0 ]] && [[ ${__loopDepth} -gt 0 ]]; do\n"
+			"while [[ ${#__scopeFrames[@]} -ge ${__loopFrames[-1]} ]]; do\n"
+			"bpp____destroy_objectStack ${__scopeFrames[-1]}\n"
+			"unset __scopeFrames[-1]\n"
+			"done\n"
+			"unset __loopFrames[-1]\n"
+			"__loopDepth=$((__loopDepth - 1))\n"
+			"done\n"
+		);
+	}
 
 	// 4. Actually break/continue out of the appropriate number of loops
 	result.add_main_code(is_break ? "break ${__bcArg}\n" : "continue ${__bcArg}\n");

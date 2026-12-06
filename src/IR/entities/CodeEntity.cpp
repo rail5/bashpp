@@ -168,6 +168,7 @@ bool LocalScope::managesObjectLifetimes() const {
 bpp::CodeGen::CodeSegment LocalScope::createScopeFrame(bpp::CodeGen::CodeGenState* state, bool force) const {
 	bpp_assert(state != nullptr, "State pointer is null");
 	if (!force && !managesObjectLifetimes()) return {}; // Don't bother creating a scope frame if we're not going to use it
+	if (managesObjectLifetimes()) state->requires_global_object_stack = true;
 	state->scope_frames.insert(this);
 	bpp::CodeGen::CodeSegment result;
 	result.add_main_code("\n__scopeFrames+=(0)\n");
@@ -180,7 +181,8 @@ bpp::CodeGen::CodeSegment LocalScope::destroyScopeFrame(bpp::CodeGen::CodeGenSta
 	bpp::CodeGen::CodeSegment result;
 
 	// Destroy objects in reverse order of creation
-	result.add_main_code("\nbpp____destroy_objectStack ${__scopeFrames[-1]}\nunset __scopeFrames[-1]\n");
+	if (managesObjectLifetimes()) result.add_main_code("\nbpp____destroy_objectStack ${__scopeFrames[-1]}");
+	result.add_main_code("\nunset __scopeFrames[-1]\n");
 	return result;
 }
 

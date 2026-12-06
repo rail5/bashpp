@@ -794,8 +794,8 @@ function/[ \t]+[a-zA-Z_][a-zA-Z_0-9]* {
 \${IDENTIFIER}                       { emit(BASH_VAR, tokenText); }
 \$[\@\#\*\-\$\!\?]                   { emit(BASH_VAR, tokenText); }
 \$\{[\@\#\*\-\$!\?]\}                { emit(BASH_VAR, tokenText); }
-\${INTEGER}                          { emit(BASH_VAR, tokenText); }
-\$\{{INTEGER}\}                      { emit(BASH_VAR, tokenText); }
+\$[0-9]                              { emit(BASH_VAR, tokenText); } /* Unbraced, can only be $0 - $9; '$10' MUST be lexed as '${1}0' */
+\$\{[0-9]+\}                         { emit(BASH_VAR, tokenText); } /* Braced, can be any number of digits */
 
 "]"                                  {
 	switch (thisModeStack.top()) {

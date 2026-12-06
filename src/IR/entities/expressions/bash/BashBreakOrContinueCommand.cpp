@@ -29,21 +29,51 @@ bpp::CodeGen::CodeSegment BashBreakOrContinueCommand::generateCode(bpp::CodeGen:
 	// 3. Unwind the object stack to the appropriate depth (destroying local objects as we go)
 	// 4. Actually break/continue out of the appropriate number of loops
 
-	// 1. Fetch the argument expression (or default to 1 if no argument)
-	bpp::CodeGen::CodeSegment arg_code;
-	if (state->should_declare_local()) arg_code.add_main_code("local ");
-	arg_code.add_main_code("__loopDepth=");
+	// 1. Fetch the argument expression (or default to '1')
 	auto res = StringType::generateCode(state);
-	if (res.get_main_code().empty()) arg_code.add_main_code("1");
-	arg_code.egalitarian_merge(std::move(res));
-	arg_code.add_main_code("\n");
+	if (res.empty()) res.add_main_code("1");
 
-	result.absorb_all_to_pre(std::move(arg_code));
+	// 2. Check: is the argument dynamic, or is it a numeric literal?
+	//    If the argument is dynamic, then we need to add some runtime work:
+	//    contraining the argument to the number of lexically enclosing loops,
+	//    and using that evaluated expression to know how many scope frames to destroy.
+	//    If the argument is a numeric literal (99% of cases), we can skip all that.
+	std::string expression;
+	const bool is_numeric_literal = [&res, &expression]() {
+		for (const auto& s : res.get_main_code()) expression += s;
+		return expression.find_first_not_of("0123456789") == std::string::npos;
+	}();
 
-	// 2. Constrain the argument to the number of enclosing loops
-	result.add_pre_code("__loopDepth=$((__loopDepth < " + std::to_string(state->nested_loop_depth) + " ? __loopDepth : " + std::to_string(state->nested_loop_depth) + "))\n");
-	if (state->should_declare_local()) result.add_pre_code("local ");
-	result.add_pre_code("__bcArg=${__loopDepth}\n");
+	if (!is_numeric_literal) {
+		// Dynamically fetch the argument at runtime
+		bpp::CodeGen::CodeSegment arg;
+		if (state->should_declare_local()) arg.add_main_code("local ");
+		arg.add_main_code("__loopDepth=");
+		arg.egalitarian_merge(std::move(res));
+		arg.add_main_code("\n");
+
+		result.absorb_all_to_pre(std::move(arg));
+
+		// 2.1-dynamic. Constrain the argument to the number of lexically enclosing loops
+		result.add_pre_code(
+			std::format(
+				"__loopDepth=$((__loopDepth < {} ? __loopDepth : {}))\n",
+				state->nested_loop_depth, state->nested_loop_depth
+			)
+		);
+		if (state->should_declare_local()) result.add_pre_code("local ");
+		result.add_pre_code("__bcArg=${__loopDepth}\n");
+		expression = "${__bcArg}";
+	} else {
+		std::uint64_t arg = std::stoull(expression);
+		// 2.1-static. Constrain the argument to the number of lexically enclosing loops
+		arg = std::min(arg, state->nested_loop_depth);
+
+		if (state->requires_global_object_stack) {
+			if (state->should_declare_local()) result.add_pre_code("local ");
+			result.add_pre_code(std::format("__loopDepth={}\n", arg));
+		}
+	}
 
 	// 3. Unwind the object stack to the appropriate depth
 	if (state->requires_global_object_stack) {
@@ -60,7 +90,13 @@ bpp::CodeGen::CodeSegment BashBreakOrContinueCommand::generateCode(bpp::CodeGen:
 	}
 
 	// 4. Actually break/continue out of the appropriate number of loops
-	result.add_main_code(is_break ? "break ${__bcArg}\n" : "continue ${__bcArg}\n");
+	result.add_main_code(
+		std::format(
+			"{} {}\n",
+			is_break ? "break" : "continue",
+			expression
+		)
+	);
 
 	return result;
 }

@@ -174,6 +174,10 @@ class CodeSegment {
 			os.flush();
 		}
 
+		bool empty() const {
+			return pre_code.empty() && main_code.empty() && post_code.empty();
+		}
+
 		friend bpp::CodeGen::OutputStream& operator<<(bpp::CodeGen::OutputStream& os, CodeSegment&& code_segment) {
 			std::move(code_segment).move_full_code(os);
 			return os;

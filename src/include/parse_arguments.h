@@ -19,7 +19,7 @@
 #include <IR/OptimizationOptions.h>
 #include <include/BashVersion.h>
 #include <include/OutputStream.h>
-#include <include/xgetopt.h>
+#include <include/gxgetopt.h>
 
 #include <version.h>
 #include <updated_year.h>
@@ -44,22 +44,23 @@ constexpr const char* help_intro =
 	"All arguments after the file are passed to the compiled program\n"
 	"Options:\n";
 
-constexpr XGetOpt::OptionParser<
-	XGetOpt::Option<'o', "output", "Specify output file (default: run on exit)", XGetOpt::RequiredArgument, "file">,
-	XGetOpt::Option<'b', "target-bash", "Compile to Bash version (default: 5.2)", XGetOpt::RequiredArgument, "version">,
-	XGetOpt::Option<'I', "include", "Add directory to include path", XGetOpt::RequiredArgument, "directory">,
-	XGetOpt::Option<'L', "library", "Compile as a library for dynamic linking (do not destroy global object stack, certain optimizations disabled)", XGetOpt::NoArgument>,
-	XGetOpt::Option<'W', "warn", "Enable/disable specific warnings\nSee the manual for a list of available warnings", XGetOpt::RequiredArgument, "warning">,
-	XGetOpt::Option<'O', "optimize", "Set optimization level (0-2, default: 1)", XGetOpt::RequiredArgument, "level">,
-	XGetOpt::Option<'f', "flag", "Enable/disable specific optimization flags\nSee the manual for a list of available flags", XGetOpt::RequiredArgument, "flag">,
+using OptionParser = GXGetOpt::OptionParser<
+	GXGetOpt::ParserCFG<>,
+	GXGetOpt::Option<'o', "output", "Specify output file (default: run on exit)", GXGetOpt::RequiredArgument, "file">,
+	GXGetOpt::Option<'b', "target-bash", "Compile to Bash version (default: 5.2)", GXGetOpt::RequiredArgument, "version">,
+	GXGetOpt::Option<'I', "include", "Add directory to include path", GXGetOpt::RequiredArgument, "directory">,
+	GXGetOpt::Option<'L', "library", "Compile as a library for dynamic linking (do not destroy global object stack, certain optimizations disabled)", GXGetOpt::NoArgument>,
+	GXGetOpt::Option<'W', "warn", "Enable/disable specific warnings\nSee --help=warnings for a list of available warnings", GXGetOpt::RequiredArgument, "warning">,
+	GXGetOpt::Option<'O', "optimize", "Set optimization level (0-2, default: 1)", GXGetOpt::RequiredArgument, "level">,
+	GXGetOpt::Option<'f', "flag", "Enable/disable specific optimization flags\nSee --help=optimizer for a list of available flags", GXGetOpt::RequiredArgument, "flag">,
 #ifndef NDEBUG
-	XGetOpt::Option<'t', "tokens", "Display tokens from lexer (do not compile program)", XGetOpt::NoArgument>,
-	XGetOpt::Option<'p', "parse-tree", "Display parse tree (do not compile program)", XGetOpt::NoArgument>,
-	XGetOpt::Option<'e', "entity-tree", "Display entity tree (do not compile program)", XGetOpt::NoArgument>,
+	GXGetOpt::Option<'t', "tokens", "Display tokens from lexer (do not compile program)", GXGetOpt::NoArgument>,
+	GXGetOpt::Option<'p', "parse-tree", "Display parse tree (do not compile program)", GXGetOpt::NoArgument>,
+	GXGetOpt::Option<'e', "entity-tree", "Display entity tree (do not compile program)", GXGetOpt::NoArgument>,
 #endif
-	XGetOpt::Option<'v', "version", "Display version information and exit", XGetOpt::NoArgument>,
-	XGetOpt::Option<'h', "help", "Display this help message and exit", XGetOpt::NoArgument>
-> OptionParser;
+	GXGetOpt::Option<'v', "version", "Display version information and exit", GXGetOpt::NoArgument>,
+	GXGetOpt::Option<'h', "help", "Display help message and exit\nAvailable topics: warnings, optimizer", GXGetOpt::OptionalArgument, "topic">
+>;
 
 /**
  * @class Arguments
@@ -72,7 +73,7 @@ constexpr XGetOpt::OptionParser<
  */
 class Arguments {
 	private:
-		std::vector<char*>                   m_program_arguments;
+		std::span<const char* const>         m_program_arguments;
 		std::optional<std::filesystem::path> m_input_file;
 		std::optional<std::filesystem::path> m_output_file;
 		BashVersion                          m_target_bash_version = {5, 2}; // Default to Bash 5.2
@@ -101,11 +102,10 @@ class Arguments {
 		 * @param argc The count of program arguments
 		 * @param argv The array of program argument strings (borrowed from main's argv)
 		 */
-		void set_program_arguments(int argc, char** argv) {
-			auto arguments_span = std::span<char*>{argv, static_cast<std::size_t>(argc)};
-			this->m_program_arguments = std::vector<char*>(arguments_span.begin(), arguments_span.end());
+		void set_program_arguments(int argc, const char* const* argv) {
+			this->m_program_arguments = std::span<const char* const>{argv, static_cast<std::size_t>(argc)};
 		}
-		const std::vector<char*>& program_arguments() const {
+		const std::span<const char* const>& program_arguments() const {
 			return this->m_program_arguments;
 		}
 
@@ -119,6 +119,7 @@ class Arguments {
 		 * @throws std::runtime_error if the input file does not exist or is not a regular file
 		 */
 		void set_input_file(std::string_view input_file) {
+			if (input_file == "-") return; // If '-' is given, read from stdin (default behavior if no input file is specified)
 			// Verify that the file exists and is a regular file
 			if (!std::filesystem::exists(input_file)) {
 				throw std::runtime_error("Source file '" + std::string(input_file) + "' does not exist");
@@ -301,47 +302,62 @@ class Arguments {
 
 inline Arguments parse_arguments(int argc, char** argv) {
 	Arguments args;
+	OptionParser parser;
 
-	// Will throw if invalid arguments are provided
-	auto [compiler_arguments, program_arguments]
-		= OptionParser.parse_until<XGetOpt::StopCondition::AfterFirstNonOptionArgument>(argc, argv);
-
-	args.set_program_arguments(program_arguments.argc, program_arguments.argv);
-
-	if (!compiler_arguments.getNonOptionArguments().empty()) {
-		args.set_input_file(compiler_arguments.getNonOptionArguments()[0]);
-	}
-
-	for (const auto& arg : compiler_arguments) {
-		switch (arg.getShortOpt()) {
+	parser.setInputSource(argc, argv);
+	while (auto opt = parser.next()) {
+		if (opt.getShortOption() == GXGetOpt::Sentinel::NonOptionArgument) {
+			args.set_input_file(opt.getArgument().value());
+			auto [new_argc, new_argv] = parser.getRemainingArgs<std::pair<int, const char* const*>>();
+			args.set_program_arguments(new_argc, new_argv);
+			break; // Stop parsing options after the first non-option argument (the input file)
+		}
+		switch (opt.getShortOption()) {
 			default:
-				// This should never happen since XGetOpt should throw on unrecognized options
-				std::cerr << "Bash++: Warning: Unhandled option '" << static_cast<char>(arg.getShortOpt()) << "'" << std::endl;
+				std::cerr << "Bash++: Warning: Unhandled option '" << opt.getParsedOptionString() << "'" << std::endl;
 				break;
+			case GXGetOpt::Sentinel::UnrecognizedOption:
+				throw std::invalid_argument("Unknown option: " + std::string(opt.getParsedOptionString()));
+			case GXGetOpt::Sentinel::MissingRequiredArgument:
+				throw std::invalid_argument("Missing required argument for option: " + std::string(opt.getParsedOptionString()));
 			case 'b':
-				args.set_target_bash_version(arg.getArgument());
+				args.set_target_bash_version(opt.getArgument().value());
 				break;
 			case 'f':
-				args.add_optimization_flag(arg.getArgument());
+				args.add_optimization_flag(opt.getArgument().value());
 				break;
 			case 'h':
-				std::cout << "Bash++ " << bpp_compiler_version << std::endl
-					<< help_intro << OptionParser.getHelpString();
+			{
+				std::cout << "Bash++ " << bpp_compiler_version << std::endl;
+				auto topic = opt.getArgument().value_or("all");
+				if (topic == "warnings") {
+					std::cout << "Use -W<warning> to enable a warning, or -Wno-<warning> to disable a warning\n"
+						<< "Available warnings:\n"
+						<< bpp::ErrorHandling::WarningOptions::get_warnings_help_string();
+				} else if (topic == "optimizer") {
+					std::cout << "Use -O<level> to set optimization level (0-2, default: 1)\n"
+						<< "Use -f<flag> to enable an optimization flag, or -fno-<flag> to disable a flag\n"
+						<< "Available optimization flags:\n"
+						<< bpp::IR::OptimizationOptions::get_optimizer_help_string();
+				} else {
+					std::cout << help_intro << OptionParser::getHelpString();
+				}
 				args.set_exit_early(true);
 				return args;
 				break;
+			}
 			case 'I':
-				args.add_include_path(arg.getArgument());
+				args.add_include_path(opt.getArgument().value());
 				break;
 			case 'L':
 				args.set_library_mode(true);
 				break;
 			case 'o':
 				args.set_run_on_exit(false);
-				args.set_output_file(arg.getArgument());
+				args.set_output_file(opt.getArgument().value());
 				break;
 			case 'O':
-				args.set_optimization_level(arg.getArgument());
+				args.set_optimization_level(opt.getArgument().value());
 				break;
 			case 'v':
 				std::cout << "Bash++ " << bpp_compiler_version << std::endl << copyright;
@@ -349,7 +365,7 @@ inline Arguments parse_arguments(int argc, char** argv) {
 				return args;
 				break;
 			case 'W':
-				args.add_warning_option(arg.getArgument());
+				args.add_warning_option(opt.getArgument().value());
 				break;
 		#ifndef NDEBUG
 			case 't':

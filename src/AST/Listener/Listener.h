@@ -189,10 +189,13 @@ class Listener final {
 		template <bpp::detail::ASTNodePtrORToken T>
 		void warn(const T& node, bpp::ErrorHandling::WarningType warning_type, const std::string& msg) {
 			if (warning_options.is_enabled(warning_type)) {
-				bpp::ErrorHandling::Diagnostic warning(msg, include_chain, node, bpp::ErrorHandling::DiagnosticType::DIAGNOSTIC_WARNING, warning_options.get_cli_string_by_option(warning_type));
+				bpp::ErrorHandling::Diagnostic warning(
+					msg, include_chain, node, bpp::ErrorHandling::DiagnosticType::DIAGNOSTIC_WARNING,
+					ErrorHandling::WarningOptions::get_cli_string_by_option(warning_type)
+				);
 				if (root_program) root_program->addDiagnostic(include_chain.back(), warning);
 
-				if (warning_options.is_enabled(bpp::ErrorHandling::WarningType::WarningsAsErrors)) {
+				if (warning_options.is_error(warning_type)) {
 					warning.setType(bpp::ErrorHandling::DiagnosticType::DIAGNOSTIC_ERROR);
 					throw std::move(warning);
 				} else {

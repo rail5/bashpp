@@ -7,33 +7,46 @@
 #pragma once
 
 #include <cstdint>
-#include <array>
-#include <string_view>
-#include <include/OptionsBase.h>
+#include <bitset>
+#include <include/gxgetopt.h>
 
 // Single source of truth for all warning options in Bash++
 #define BPP_WARNING_LIST(X) \
-	/* warning name,               CLI string,         enabled by default, description */ \
-	X(Bash53NativeSupershell,      "bash53-native-supershell",       true, "Warn when using Bash 5.3's native supershell syntax ${ command; } instead of Bash++'s @(command)") \
-	X(CastToUnknownClass,          "cast-to-unknown-class",          true, "Warn when the target class of a @dynamic_cast is not known at compile time") \
-	X(ImplicitToPrimitive,         "implicit-toprimitive",          false, "Warn when .toPrimitive is called implicitly by referencing a non-primitive object in a primitive context") \
-	X(CastFromImplicitToPrimitive, "cast-from-implicit-toprimitive", true, "Warn when the input to a @dynamic_cast is an implicit call to .toPrimitive") \
-	X(CastToImplicitToPrimitive,   "cast-to-implicit-toprimitive",   true, "Warn when the target class of a @dynamic_cast is an implicit call to .toPrimitive") \
-	X(TypeofImplicitToPrimitive,   "typeof-implicit-toprimitive",    true, "Warn when the input to a @typeof is an implicit call to .toPrimitive") \
-	X(DubiousFunctionName,         "dubious-function-name",          true, "Warn when a function (not method) name may conflict with Bash++ built-in functions or generated symbols") \
-	X(DubiousVariableName,         "dubious-variable-name",          true, "Warn when a variable (not object/data member) name may conflict with Bash++ built-in variables or generated symbols") \
-	X(Slicing,                     "slicing",                        true, "Warn when copying a derived class object to a base class object results in slicing (losing derived class data members)") \
-	X(WarningsAsErrors,            "error",                         false, "Treat all warnings as errors")
+	/* id,  warning name,                CLI string,         enabled by default, description */ \
+	X(1010, CastToUnknownClass,          "cast-to-unknown-class",          true, "Target class of @dynamic_cast is not known at compile time") \
+	X(1011, ImplicitToPrimitive,         "implicit-toprimitive",          false, ".toPrimitive is called implicitly by referencing a non-primitive object in a primitive context") \
+	X(1012, CastFromImplicitToPrimitive, "cast-from-implicit-toprimitive", true, "Input to @dynamic_cast is an implicit call to .toPrimitive") \
+	X(1013, CastToImplicitToPrimitive,   "cast-to-implicit-toprimitive",   true, "Target class of @dynamic_cast is an implicit call to .toPrimitive") \
+	X(1014, TypeofImplicitToPrimitive,   "typeof-implicit-toprimitive",    true, "Input to @typeof is an implicit call to .toPrimitive") \
+	X(1015, Bash53NativeSupershell,      "bash53-native-supershell",       true, "Use of Bash 5.3's native supershell syntax ${ command; } instead of Bash++'s @(command)") \
+	X(1016, DubiousFunctionName,         "dubious-function-name",          true, "Function name may conflict with Bash++ built-in functions or generated symbols") \
+	X(1017, DubiousVariableName,         "dubious-variable-name",          true, "Variable name may conflict with Bash++ built-in variables or generated symbols") \
+	X(1018, Slicing,                     "slicing",                        true, "Copying a derived class object to a base class object loses derived class data members")
 
 
-#define BPP_WARNING_GET_NAME(name, cli_string, enabled_by_default, description) \
+#define BPP_WARNING_GET_NAME(id, name, cli_string, enabled_by_default, description) \
 	name,
 
-#define BPP_WARNING_MAP_CLI_STRING_TO_ENUM(name, cli_string, enabled_by_default, description) \
-	{cli_string, WarningType::name},
-
-#define BPP_WARNING_SET_DEFAULT(name, cli_string, enabled_by_default, description) \
+#define BPP_WARNING_SET_DEFAULT(id, name, cli_string, enabled_by_default, description) \
 	flags.set(static_cast<std::size_t>(WarningType::name), enabled_by_default);
+
+#define BPP_WARNING_MAKE_GXGETOPT_OPTION(id, name, cli_string, enabled_by_default, description) \
+	GXGetOpt::Option<id, cli_string, description>,
+
+#define BPP_WARNING_MAKE_SWITCH_CASE_TOGGLE(id, name, cli_string, enabled_by_default, description) \
+	case id: \
+		flags.set(static_cast<std::size_t>(WarningType::name), !opt.isNegated()); \
+		break;
+
+#define BPP_WARNING_MAKE_SWITCH_CASE_TOGGLE_AS_ERROR(id, name, cli_string, enabled_by_default, description) \
+	case id: \
+		as_errors.set(static_cast<std::size_t>(WarningType::name), enable); \
+		if (enable) flags.set(static_cast<std::size_t>(WarningType::name), true); \
+		break;
+
+#define BPP_WARNING_MAKE_SWITCH_CASE_GET_CLI_STRING(id, name, cli_string, enabled_by_default, description) \
+	case WarningType::name: \
+		return cli_string;
 
 namespace bpp::ErrorHandling {
 
@@ -43,28 +56,91 @@ enum class WarningType : std::uint8_t {
 	EnumCount, // Sentinel value to indicate the number of warnings defined
 };
 
-constexpr std::size_t warning_count = static_cast<std::size_t>(WarningType::EnumCount);
+using WarningParser = GXGetOpt::OptionParser<
+	GXGetOpt::ParserCFG<"-", "", true, "+", "no-">,
+	BPP_WARNING_LIST(BPP_WARNING_MAKE_GXGETOPT_OPTION)
+	GXGetOpt::Option<1001, "all", "Enable all warnings">,
+	GXGetOpt::Option<1002, "none", "Disable all warnings">,
+	GXGetOpt::Option<1003, "error", "Treat warnings as errors", GXGetOpt::OptionalArgument, "warning">
+>;
 
-constexpr std::array<std::pair<std::string_view, WarningType>, warning_count> warning_clistring_map = {{
-	// Map CLI string names to enum values for all warnings defined in BPP_WARNING_LIST
-	BPP_WARNING_LIST(BPP_WARNING_MAP_CLI_STRING_TO_ENUM)
-}, };
+class WarningOptions {
+	private:
+		static constexpr std::size_t warning_count = static_cast<std::size_t>(WarningType::EnumCount);
+		std::bitset<warning_count> flags;
+		std::bitset<warning_count> as_errors;
 
-class WarningOptions : public OptionsBase<WarningOptions, WarningType, warning_clistring_map> {
+		WarningParser warning_option_parser;
 	public:
-		WarningOptions() {
+		constexpr WarningOptions() {
+			// Set default values for all warnings
 			BPP_WARNING_LIST(BPP_WARNING_SET_DEFAULT)
 		}
 
-		static std::string get_error_message(const std::string& invalid_option) {
-			return "Unknown warning flag: '" + invalid_option + "'";
+		bool is_enabled(WarningType warning) const { return flags.test(static_cast<std::size_t>(warning)); }
+		bool is_error(WarningType warning) const { return as_errors.test(static_cast<std::size_t>(warning)); }
+
+		static constexpr std::string_view get_cli_string_by_option(WarningType warning) {
+			switch (warning) {
+				BPP_WARNING_LIST(BPP_WARNING_MAKE_SWITCH_CASE_GET_CLI_STRING)
+				default:
+					return "";
+			}
+		}
+
+		static constexpr std::string_view get_warnings_help_string() { return WarningParser::getHelpString(); }
+
+		void treat_as_error(std::string_view warning_cli_string, bool enable) {
+			warning_option_parser.setInputSource({&warning_cli_string, 1});
+			auto opt = warning_option_parser.next<false>(); // disable negation for this parse, -Werror=no-<warning> would make no sense
+			switch (opt.getShortOption()) {
+				case 1001: // -Werror=all
+					if (!enable) throw std::invalid_argument("Cannot use -Wno-error=all to disable all warnings as errors; use -Werror=none instead");
+					as_errors.set(); // Enable all warnings as errors
+					flags.set(); // Enable all warnings
+					break;
+				case 1002: // -Werror=none
+					if (!enable) throw std::invalid_argument("Cannot use -Wno-error=none to enable all warnings as errors; use -Werror=all instead");
+					as_errors.reset(); // Disable all warnings as errors
+					break;
+				BPP_WARNING_LIST(BPP_WARNING_MAKE_SWITCH_CASE_TOGGLE_AS_ERROR)
+				default:
+				case GXGetOpt::Sentinel::UnrecognizedOption:
+					throw std::invalid_argument("Unknown warning flag: " + std::string(opt.getParsedOptionString()));
+			}
+		}
+
+		void parse(std::string_view warning_option) {
+			warning_option_parser.setInputSource({&warning_option, 1});
+			auto opt = warning_option_parser.next();
+			switch (opt.getShortOption()) {
+				case 1001: // -Wall
+					if (opt.isNegated()) throw std::invalid_argument("Cannot use -Wno-all to disable all warnings; use -Wnone instead");
+					flags.set(); // Enable all warnings
+					break;
+				case 1002: // -Wnone
+					if (opt.isNegated()) throw std::invalid_argument("Cannot use -Wno-none to enable all warnings; use -Wall instead");
+					flags.reset(); // Disable all warnings
+					break;
+				case 1003: // -Werror
+					treat_as_error(opt.getArgument().value_or("all"), !opt.isNegated());
+					break;
+				BPP_WARNING_LIST(BPP_WARNING_MAKE_SWITCH_CASE_TOGGLE)
+				default:
+				case GXGetOpt::Sentinel::UnrecognizedOption:
+					throw std::invalid_argument("Unknown warning flag: " + std::string(opt.getParsedOptionString()));
+			}
 		}
 };
+
 
 } // namespace bpp::ErrorHandling
 
 #undef BPP_WARNING_GET_NAME
-#undef BPP_WARNING_MAP_CLI_STRING_TO_ENUM
 #undef BPP_WARNING_SET_DEFAULT
+#undef BPP_WARNING_MAKE_GXGETOPT_OPTION
+#undef BPP_WARNING_MAKE_SWITCH_CASE_TOGGLE
+#undef BPP_WARNING_MAKE_SWITCH_CASE_TOGGLE_AS_ERROR
+#undef BPP_WARNING_MAKE_SWITCH_CASE_GET_CLI_STRING
 
 #undef BPP_WARNING_LIST

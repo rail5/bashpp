@@ -7,38 +7,49 @@
 #pragma once
 
 #include <cstdint>
-#include <array>
+#include <bitset>
 #include <string_view>
-#include <include/OptionsBase.h>
+#include <include/gxgetopt.h>
 
 // Single source of truth for all optimization options in Bash++
 #define BPP_OPTIMIZATION_LIST(X) \
-	/* optimization name,                CLI string,              optimization level, description */ \
-	X(RemoveUnusedMethods,               "rm-unused-methods",                      1, "Do not write definitions for unused methods") \
-	X(RemoveUnusedParameters,            "rm-unused-parameters",                   1, "Remove unused parameters from methods") \
-	X(RemoveUnusedDataMembers,           "rm-unused-datamembers",                  1, "Remove unused data members from classes") \
-	X(RemoveUnusedClasses,               "rm-unused-classes",                      1, "Remove unused classes") \
-	X(RemoveRedundantDynamicCasts,       "rm-redundant-dynamic-casts",             1, "Replace redundant dynamic casts with their compile-time known results") \
-	X(SkipTrivialDeletionsInLocalScopes, "skip-trivial-deletions-in-local-scopes", 1, "Skip deleting objects with trivial destructors when they are in local scopes") \
-	\
-	X(SkipThisPtrValidation,             "skip-thisptr-validation",                2, "Skip validation of @this pointer in methods when it is not needed") \
+	/* id,  optimization name,                 CLI string,              optimization level, description */ \
+	X(1010, RemoveUnusedMethods,               "rm-unused-methods",                      1, "Do not write definitions for unused methods") \
+	X(1011, RemoveUnusedParameters,            "rm-unused-parameters",                   1, "Remove unused parameters from methods") \
+	X(1012, RemoveUnusedDataMembers,           "rm-unused-datamembers",                  1, "Remove unused data members from classes") \
+	X(1013, RemoveUnusedClasses,               "rm-unused-classes",                      1, "Remove unused classes") \
+	X(1014, RemoveRedundantDynamicCasts,       "rm-redundant-dynamic-casts",             1, "Replace redundant dynamic casts with their compile-time known results") \
+	X(1015, SkipTrivialDeletionsInLocalScopes, "skip-trivial-deletions-in-local-scopes", 1, "Skip deleting objects with trivial destructors when they are in local scopes") \
+	X(1016, SkipThisPtrValidation,             "skip-thisptr-validation",                2, "Skip validation of @this pointer in methods when it is not needed") \
 
-#define BPP_OPTIMIZATION_GET_NAME(name, cli_string, level, description) \
+#define BPP_OPTIMIZATION_GET_NAME(id, name, cli_string, level, description) \
 	name,
 
-#define BPP_OPTIMIZATION_MAP_CLI_STRING_TO_ENUM(name, cli_string, level, description) \
-	{cli_string, OptimizationType::name},
-
-#define BPP_DISABLE_OPTIMIZATIONS(name, cli_string, level, description) \
+#define BPP_DISABLE_OPTIMIZATION(id, name, cli_string, level, description) \
 	flags.set(static_cast<std::size_t>(OptimizationType::name), false);
 
-#define BPP_OPTIMIZATION_SET_LEVEL1(name, cli_string, level, description) \
+#define BPP_OPTIMIZATION_SET_LEVEL1(id, name, cli_string, level, description) \
 	if constexpr ((level) == 1) flags.set(static_cast<std::size_t>(OptimizationType::name), true);
 
-#define BPP_OPTIMIZATION_SET_LEVEL2(name, cli_string, level, description) \
+#define BPP_OPTIMIZATION_SET_LEVEL2(id, name, cli_string, level, description) \
 	if constexpr ((level) == 2) flags.set(static_cast<std::size_t>(OptimizationType::name), true);
 
+#define BPP_OPTIMIZATION_MAKE_GXGETOPT_OPTION(id, name, cli_string, level, description) \
+	GXGetOpt::Option<id, cli_string, description>,
+
+#define BPP_OPTIMIZATION_MAKE_SWITCH_CASE_TOGGLE(id, name, cli_string, level, description) \
+	case id: \
+		flags.set(static_cast<std::size_t>(OptimizationType::name), !opt.isNegated()); \
+		break;
+
 namespace bpp::IR {
+
+using OptimizationParser = GXGetOpt::OptionParser<
+	GXGetOpt::ParserCFG<"-", "", true, "+", "no-">,
+	BPP_OPTIMIZATION_LIST(BPP_OPTIMIZATION_MAKE_GXGETOPT_OPTION)
+	GXGetOpt::Option<1001, "all", "Enable all optimizations">,
+	GXGetOpt::Option<1002, "none", "Disable all optimizations">
+>;
 
 enum class OptimizationType : std::uint8_t {
 	// List all optimizations defined in BPP_OPTIMIZATION_LIST as enum values
@@ -46,24 +57,22 @@ enum class OptimizationType : std::uint8_t {
 	EnumCount, // Sentinel value to indicate the number of optimizations defined
 };
 
-constexpr std::size_t optimization_count = static_cast<std::size_t>(OptimizationType::EnumCount);
+class OptimizationOptions {
+	private:
+		static constexpr std::size_t optimization_count = static_cast<std::size_t>(OptimizationType::EnumCount);
+		std::bitset<optimization_count> flags;
 
-constexpr std::array<std::pair<std::string_view, OptimizationType>, optimization_count> optimization_clistring_map = {{
-	// Map CLI string names to enum values for all optimizations defined in BPP_OPTIMIZATION_LIST
-	BPP_OPTIMIZATION_LIST(BPP_OPTIMIZATION_MAP_CLI_STRING_TO_ENUM)
-}, };
-
-class OptimizationOptions : public OptionsBase<OptimizationOptions, OptimizationType, optimization_clistring_map> {
+		OptimizationParser optimization_flag_parser;
 	public:
-		OptimizationOptions() {
+		constexpr OptimizationOptions() {
 			set_optimization_level(1);
 		}
 
-		static std::string get_error_message(const std::string& invalid_option) {
-			return "Unknown optimization flag: '" + invalid_option + "'";
-		}
+		bool is_enabled(OptimizationType optimization) const { return flags.test(static_cast<std::size_t>(optimization)); }
 
-		void set_optimization_level(std::uint8_t level) {
+		static constexpr std::string_view get_optimizer_help_string() { return OptimizationParser::getHelpString(); }
+
+		constexpr void set_optimization_level(std::uint8_t level) {
 			switch (level) {
 				default:
 					[[fallthrough]];
@@ -74,14 +83,37 @@ class OptimizationOptions : public OptionsBase<OptimizationOptions, Optimization
 					BPP_OPTIMIZATION_LIST(BPP_OPTIMIZATION_SET_LEVEL1)
 					break;
 				case 0:
-					BPP_OPTIMIZATION_LIST(BPP_DISABLE_OPTIMIZATIONS)
+					BPP_OPTIMIZATION_LIST(BPP_DISABLE_OPTIMIZATION)
 					break;
+			}
+		}
+
+		void parse(std::string_view optimization_flag) {
+			optimization_flag_parser.setInputSource({&optimization_flag, 1});
+			auto opt = optimization_flag_parser.next();
+			switch (opt.getShortOption()) {
+				case 1001: // -fall
+					if (opt.isNegated()) throw std::invalid_argument("Cannot use -fno-all to disable all optimizations; use -fnone instead");
+					flags.set(); // Enable all optimizations
+					break;
+				case 1002: // -fnone
+					if (opt.isNegated()) throw std::invalid_argument("Cannot use -fno-none to enable all optimizations; use -fall instead");
+					flags.reset(); // Disable all optimizations
+					break;
+				BPP_OPTIMIZATION_LIST(BPP_OPTIMIZATION_MAKE_SWITCH_CASE_TOGGLE)
+				default:
+				case GXGetOpt::Sentinel::UnrecognizedOption:
+					throw std::invalid_argument("Unknown optimization flag: " + std::string(opt.getParsedOptionString()));
 			}
 		}
 };
 
 } // namespace bpp::IR
 
-#undef BPP_OPTIMIZATION_MAP_CLI_STRING_TO_ENUM
 #undef BPP_OPTIMIZATION_GET_NAME
+#undef BPP_DISABLE_OPTIMIZATION
+#undef BPP_OPTIMIZATION_MAKE_GXGETOPT_OPTION
+#undef BPP_OPTIMIZATION_MAKE_SWITCH_CASE_TOGGLE
+#undef BPP_OPTIMIZATION_SET_LEVEL1
+#undef BPP_OPTIMIZATION_SET_LEVEL2
 #undef BPP_OPTIMIZATION_LIST

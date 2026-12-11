@@ -8,6 +8,7 @@
 
 #include <string>
 #include <vector>
+#include <span>
 #include <cerrno>
 #include <system_error>
 
@@ -24,12 +25,12 @@
  * @return int The exit code of the Bash script
  * @throws bpp::ErrorHandling::InternalError if fork() or waitpid() fails
  */
-inline int run_bash(const std::string& filename, const std::vector<char*>& arguments) {
+inline int run_bash(const std::string& filename, const std::span<const char* const>& arguments) {
 	std::vector<std::string> exec_args;
 	exec_args.reserve(2 + arguments.size());
 	exec_args.emplace_back("bash");
 	exec_args.emplace_back(filename);
-	for (auto* argument : arguments) {
+	for (const auto* argument : arguments) {
 		exec_args.emplace_back(argument ? argument : "");
 	}
 

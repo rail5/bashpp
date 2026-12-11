@@ -55,7 +55,7 @@ int main(int argc, char** argv) {
 	// If the user didn't provide input, let them know, rather than just hang waiting for stdin
 	if (args.input_from_stdin() && isatty(STDIN_FILENO)) {
 		std::cerr << "Bash++ " << bpp_compiler_version << std::endl
-			<< help_intro << OptionParser.getHelpString();
+			<< help_intro << OptionParser::getHelpString();
 		return 1;
 	}
 

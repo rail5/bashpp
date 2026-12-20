@@ -24,7 +24,9 @@ void bpp::LSP::BashppServer::handleDidOpen(const GenericNotificationMessage& req
 		return;
 	}
 
-	auto program = program_pool.getProgram(uri);
+	program_pool.setUnsavedFileContents(uri, did_open_notification.params.textDocument.text);
+	auto programs = program_pool.reparsePrograms(uri);
+	auto program = programs.empty() ? nullptr : programs.front();
 	log("Finished parsing: ", uri);
 	if (program == nullptr) {
 		log("Failed to parse program: ", uri);

@@ -15,9 +15,9 @@ It is designed to provide language server protocol (LSP) features such as code c
 - [&#10003;] Workspace renaming
 - [&#10003;] Find references
 - [&#10003;] Document symbols
+- [&#10003;] Semantic tokens
 - [ &nbsp; ] Workspace symbols
 - [ &nbsp; ] Code formatting
-- [ &nbsp; ] Semantic tokens
 
 ## Copyright and License
 

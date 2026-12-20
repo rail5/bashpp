@@ -147,6 +147,11 @@ class Program final : public LocalScope {
 			return file_data.at(source_file).entity_references.find(location.position.line, location.position.column);
 		}
 
+		const MultipleEntityMap* getEntityReferenceMap(const std::filesystem::path& source_file) const {
+			if (!file_data.contains(source_file)) return nullptr;
+			return &file_data.at(source_file).entity_references;
+		}
+
 		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;
 
 		virtual const Builtins::SystemFunction* getGlobalObjectStackFunction() const { return global_object_stack_function.get(); }

@@ -8,11 +8,24 @@
 
 #include <lsp/generated/InitializeRequest.h>
 #include <lsp/generated/InitializeResult.h>
+#include <lsp/generated/SemanticTokensLegend.h>
+#include <lsp/generated/SemanticTokensOptions.h>
 
 GenericResponseMessage bpp::LSP::BashppServer::handleInitialize(const GenericRequestMessage& request) {
 	InitializeRequest initialize_request = request.toSpecific<InitializeParams>();
 	InitializeRequestResponse response;
 	response.id = request.id;
+	semantic_tokens_enabled = true;
+	if (initialize_request.params.capabilities.textDocument.has_value()
+		&& initialize_request.params.capabilities.textDocument->semanticTokens.has_value()
+		&& initialize_request.params.capabilities.textDocument->semanticTokens->augmentsSyntaxTokens == false
+	) {
+		// If the client reports that it will overwrite its syntax highlighting with our semantic tokens,
+		// then we will refuse to provide semantic tokens.
+		// Since we only provide augmenting tokens: if the client replaced theirs with ours,
+		// the resulting document would be 99% unhighlighted, which nobody wants.
+		semantic_tokens_enabled = false;
+	}
 
 	InitializeResult result;
 	result.capabilities.textDocumentSync = TextDocumentSyncKind::Full; // Full sync mode
@@ -37,6 +50,14 @@ GenericResponseMessage bpp::LSP::BashppServer::handleInitialize(const GenericReq
 
 	// Advertise that we support DocumentSymbol requests
 	result.capabilities.documentSymbolProvider = true;
+
+	if (semantic_tokens_enabled) {
+		SemanticTokensOptions semantic_tokens_options;
+		semantic_tokens_options.legend.tokenTypes = {"variable", "property", "method"};
+		semantic_tokens_options.legend.tokenModifiers = {};
+		semantic_tokens_options.full = true;
+		result.capabilities.semanticTokensProvider = semantic_tokens_options;
+	}
 
 	// Planned but not yet implemented:
 	//result.capabilities.workspaceSymbolProvider = true;

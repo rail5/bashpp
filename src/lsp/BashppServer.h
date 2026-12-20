@@ -82,6 +82,7 @@ class BashppServer {
 		GenericResponseMessage handleRename(const GenericRequestMessage& request);
 		GenericResponseMessage handleReferences(const GenericRequestMessage& request);
 		GenericResponseMessage handleCompletion(const GenericRequestMessage& request);
+		GenericResponseMessage handleSemanticTokens(const GenericRequestMessage& request);
 
 		CompletionList handleATCompletion(const CompletionParams& params);
 		CompletionList handleDOTCompletion(const CompletionParams& params);
@@ -135,6 +136,7 @@ class BashppServer {
 		std::unique_ptr<ThreadPool> thread_pool = std::make_unique<ThreadPool>(std::thread::hardware_concurrency());
 		ProgramPool program_pool = ProgramPool(10); // Maximum 10 programs in the pool
 		std::ofstream log_file;
+		bool semantic_tokens_enabled = true;
 
 		// Debouncing didChange notifications
 		struct DebounceState {
@@ -296,15 +298,16 @@ class BashppServer {
 		 * @brief Maps request types to the functions that handle them.
 		 * 
 		 */
-		static constexpr std::array<RequestHandlerEntry, 8> request_handlers = {{
-			{"initialize",                  &BashppServer::handleInitialize},
-			{"textDocument/definition",     &BashppServer::handleDefinition},
-			{"textDocument/completion",     &BashppServer::handleCompletion},
-			{"textDocument/hover",          &BashppServer::handleHover},
-			{"textDocument/documentSymbol", &BashppServer::handleDocumentSymbol},
-			{"textDocument/rename",         &BashppServer::handleRename},
-			{"textDocument/references",     &BashppServer::handleReferences},
-			{"shutdown",                    &BashppServer::shutdown}
+		static constexpr std::array<RequestHandlerEntry, 9> request_handlers = {{
+			{"initialize",                       &BashppServer::handleInitialize},
+			{"textDocument/definition",          &BashppServer::handleDefinition},
+			{"textDocument/completion",          &BashppServer::handleCompletion},
+			{"textDocument/hover",               &BashppServer::handleHover},
+			{"textDocument/documentSymbol",      &BashppServer::handleDocumentSymbol},
+			{"textDocument/rename",              &BashppServer::handleRename},
+			{"textDocument/references",          &BashppServer::handleReferences},
+			{"textDocument/semanticTokens/full", &BashppServer::handleSemanticTokens},
+			{"shutdown",                         &BashppServer::shutdown}
 		}};
 
 		/**

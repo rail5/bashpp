@@ -64,7 +64,7 @@ class BashppServer {
 
 		void mainLoop();
 
-		void setLogFile(const std::string& path);
+		void setLogFile(const std::filesystem::path& path);
 		void setTargetBashVersion(const BashVersion& version);
 		void setThreadCount(std::size_t num_threads);
 

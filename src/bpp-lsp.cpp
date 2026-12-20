@@ -61,7 +61,7 @@ int main(int argc, char* argv[]) {
 				std::cout << help_intro << OptionParser::getHelpString();
 				return 0;
 			case 'I':
-				server.addIncludePath(std::string(arg.getArgument().value()));
+				server.addIncludePath(arg.getArgument().value());
 				break;
 			case 'b':
 				try {
@@ -86,7 +86,7 @@ int main(int argc, char* argv[]) {
 				return 0;
 			case 'l':
 				try {
-					server.setLogFile(std::string(arg.getArgument().value()));
+					server.setLogFile(arg.getArgument().value());
 				} catch (const std::exception& e) {
 					std::cerr << "Error setting log file: " << e.what() << std::endl;
 					return 1;

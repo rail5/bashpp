@@ -18,9 +18,9 @@ namespace bpp::LSP {
 std::mutex BashppServer::output_mutex;
 std::mutex BashppServer::log_mutex;
 
-void BashppServer::setLogFile(const std::string& path) {
+void BashppServer::setLogFile(const std::filesystem::path& path) {
 	log_file.open(path, std::ios::app);
-	if (!log_file.is_open()) throw std::runtime_error("Failed to open log file: " + path);
+	if (!log_file.is_open()) throw std::runtime_error("Failed to open log file: " + path.string());
 }
 
 void BashppServer::setTargetBashVersion(const BashVersion& version) {

@@ -28,7 +28,7 @@ class BashBreakOrContinueCommand : public StringType {
 		PRETTYPRINT_OVERRIDE({
 			std::string indent(indentation_level * PRETTYPRINT_INDENTATION_AMOUNT, ' ');
 			os << indent << "(BashBreakOrContinueCommand " << (is_break ? "break" : "continue") << "\n";
-			StringType::prettyPrint(os, indentation_level + 1);
+			CodeEntity::prettyPrint(os, indentation_level + 1);
 			os << indent << ")\n";
 			return os;
 		});

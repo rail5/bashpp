@@ -32,7 +32,7 @@ class BashPipeline : public StringType {
 				default: os << " [unknown exit point type]"; break;
 			}
 			os << "\n";
-			StringType::prettyPrint(os, indentation_level + 1);
+			CodeEntity::prettyPrint(os, indentation_level + 1);
 			os << indent << ")\n";
 			return os;
 		});

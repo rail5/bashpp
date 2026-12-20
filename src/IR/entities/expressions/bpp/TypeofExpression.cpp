@@ -35,7 +35,7 @@ bpp::CodeGen::CodeSegment TypeofExpression::generateCode(bpp::CodeGen::CodeGenSt
 PRETTYPRINT_IMPLEMENTATION(TypeofExpression, {
 	std::string indent(indentation_level * PRETTYPRINT_INDENTATION_AMOUNT, ' ');
 	os << indent << "(@typeof\n";
-	StringType::prettyPrint(os, indentation_level + 1);
+	CodeEntity::prettyPrint(os, indentation_level + 1);
 	os << indent << ")\n";
 	return os;
 })

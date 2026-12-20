@@ -101,7 +101,7 @@ PRETTYPRINT_IMPLEMENTATION(DynamicCast, {
 		os << indent << "<Invalid target type>\n";
 	}
 	os << indent << "Input:\n";
-	StringType::prettyPrint(os, indentation_level + 1);
+	CodeEntity::prettyPrint(os, indentation_level + 1);
 	os << indent << ")\n";
 	return os;
 })

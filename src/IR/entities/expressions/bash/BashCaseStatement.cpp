@@ -48,7 +48,7 @@ PRETTYPRINT_IMPLEMENTATION(BashCaseStatement, {
 	std::string indent(indentation_level * PRETTYPRINT_INDENTATION_AMOUNT, ' ');
 	os << indent << "(BashCaseStatement\n";
 	if (case_input) case_input->prettyPrint(os, indentation_level + 1);
-	StringType::prettyPrint(os, indentation_level + 2);
+	CodeEntity::prettyPrint(os, indentation_level + 2);
 	os << indent << ")\n";
 	return os;
 });

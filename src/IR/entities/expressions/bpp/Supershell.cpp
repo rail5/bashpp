@@ -63,7 +63,7 @@ bpp::CodeGen::CodeSegment Supershell::wrap(bpp::CodeGen::CodeGenState* state, bp
 PRETTYPRINT_IMPLEMENTATION(Supershell, {
 	std::string indent(indentation_level * PRETTYPRINT_INDENTATION_AMOUNT, ' ');
 	os << indent << "(Supershell\n";
-	StringType::prettyPrint(os, indentation_level + 1);
+	CodeEntity::prettyPrint(os, indentation_level + 1);
 	os << indent << ")\n";
 	return os;
 })

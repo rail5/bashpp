@@ -28,7 +28,7 @@ PRETTYPRINT_IMPLEMENTATION(ValueAssignment, {
 	if (rvalue_reference) {
 		rvalue_reference->prettyPrint(os, indentation_level + 1);
 	} else {
-		StringType::prettyPrint(os, indentation_level + 1);
+		CodeEntity::prettyPrint(os, indentation_level + 1);
 	}
 	os << indent << ")\n";
 	return os;

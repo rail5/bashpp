@@ -66,11 +66,8 @@ GenericResponseMessage bpp::LSP::BashppServer::handleHover(const GenericRequestM
 		label = "Data Member `" + datamember->getName() + "`";
 		// If it's a data member, display [@ClassName[*]] @ContainingClass.dataMemberName
 		if (datamember->getType() != nullptr) {
-			code_snippet = "@" + datamember->getType()->getName();
-			if (datamember->isPointer()) code_snippet += "*";
-			code_snippet += " ";
-
-			explanation = "Type: `" + datamember->getType()->getName() + "`";
+			code_snippet = std::format("@{}{} ", datamember->getType()->getName(), datamember->isPointer() ? "*" : "");
+			explanation = std::format("Type: `{}{}`", datamember->getType()->getName(), datamember->isPointer() ? "*" : "");
 		} else {
 			explanation = "Type: primitive";
 		}

@@ -6,6 +6,16 @@ const execFileAsync = promisify(execFile);
 
 /** @type {LanguageClient | null} */
 let client = null;
+let lifecycle = Promise.resolve();
+let deactivating = false;
+
+function serializeLifecycle(task) {
+	const next = lifecycle.then(task, task);
+	lifecycle = next.catch(err => {
+		console.error('Bash++ language server lifecycle error:', err);
+	});
+	return next;
+}
 
 /**
  * `bpp-lsp --version` outputs:
@@ -47,105 +57,146 @@ function isVersionGreaterOrEqual(versionA, versionB) {
 	return true; // versions are equal
 }
 
-async function stopClient() {
+async function stopClientNow() {
 	if (client) {
-		await client.stop();
-		client = null;
+		const currentClient = client;
+		try {
+			await currentClient.dispose();
+		} finally {
+			if (client === currentClient) {
+				client = null;
+			}
+		}
 	}
 }
 
-async function startClient(context) {
+async function startClientNow() {
+	if (deactivating) {
+		return;
+	}
+
+	const config = vscode.workspace.getConfiguration('bashpp.languageServer');
+	if (!config.get('enabled', true)) {
+		return;
+	}
+
 	if (client) {
 		return; // already running
 	}
 
-	const config = vscode.workspace.getConfiguration('bashpp.languageServer');
+	// If no path is specified, use the default 'bpp-lsp'
+	const serverPath = config.get('path', 'bpp-lsp');
 
-	// Only start the language server if it is enabled in the configuration
-	if (config.get('enabled', true)) {
-		// If no path is specified, use the default 'bpp-lsp'
-		const serverPath = config.get('path', 'bpp-lsp');
+	// Do not continue with activation if the path is not found on the system
+	try {
+		const { execSync } = require('child_process');
+		execSync(`which "${serverPath}"`, { stdio: 'ignore' });
+	// If the command fails, it means the server path is not valid
+	} catch (err) {
+		return;
+	}
 
-		// Do not continue with activation if the path is not found on the system
+	// First: get the server version to determine which features are supported
+	const serverVersion = await getServerVersion(serverPath);
+	console.log(`Bash++ Language Server version: ${serverVersion.join('.')}`);
+	if (deactivating || !vscode.workspace.getConfiguration('bashpp.languageServer').get('enabled', true)) {
+		return;
+	}
+
+	const args = [];
+
+	// Add -I for each include path
+	const includePaths = config.get('includePaths') || [];
+	includePaths.forEach(path => {
+		args.push(`-I${path}`);
+	});
+
+	if (config.get('log', false)) {
+		// If logging is enabled, add the '--log' argument with the specified log file
+		args.push('--log', config.get('logFile', '/tmp/bpp-lsp.log'));
+	}
+
+	// Get the target bash version
+	// Note: '-b' was introduced in 0.8.0
+	if (isVersionGreaterOrEqual(serverVersion, [0, 8, 0])) {
+		const targetBashVersion = config.get('targetBashVersion', '5.2');
+		args.push(`-b${targetBashVersion}`);
+	} else {
+		vscode.window.showInformationMessage('Bash++ Language Server version does not support target bash version configuration. Please upgrade to bpp-lsp 0.8.0 or later to use this feature.');
+	}
+
+	// Get the thread count for the language server
+	// Note: '-j' was introduced in 0.8.11
+	if (isVersionGreaterOrEqual(serverVersion, [0, 8, 11])) {
+		const threadCount = config.get('threadCount', 0);
+		if (threadCount > 0) {
+			args.push(`-j${threadCount}`);
+		}
+	} else {
+		vscode.window.showInformationMessage('Bash++ Language Server version does not support thread count configuration. Please upgrade to bpp-lsp 0.8.11 or later to use this feature.');
+	}
+
+	// Add the flags from the configuration
+	const flags = config.get('flags', '');
+	if (flags) {
+		args.push(...flags.split(' '));
+	}
+
+	const serverOptions = {
+		run: {
+			command: serverPath,
+			args,
+			transport: TransportKind.stdio
+		},
+
+	};
+
+	const clientOptions = {
+		documentSelector: [{ scheme: 'file', language: 'bashpp' }],
+		synchronize: {
+			fileEvents: vscode.workspace.createFileSystemWatcher('**/*.bpp')
+		}
+	};
+
+	const newClient = new LanguageClient(
+		'bashppLanguageServer',
+		'Bash++ Language Server',
+		serverOptions,
+		clientOptions
+	);
+	client = newClient;
+	try {
+		await newClient.start();
+	} catch (err) {
+		if (client === newClient) {
+			client = null;
+		}
 		try {
-			const { execSync } = require('child_process');
-			execSync(`which "${serverPath}"`, { stdio: 'ignore' });
-		// If the command fails, it means the server path is not valid
-		} catch (err) {
-			return;
+			await newClient.dispose();
+		} catch (disposeError) {
+			console.error('Failed to dispose Bash++ language client after startup failure:', disposeError);
 		}
-
-		// First: get the server version to determine which features are supported
-		const serverVersion = await getServerVersion(serverPath);
-		console.log(`Bash++ Language Server version: ${serverVersion.join('.')}`);
-
-		const args = [];
-
-		// Add -I for each include path
-		const includePaths = config.get('includePaths') || [];
-		includePaths.forEach(path => {
-			args.push(`-I${path}`);
-		});
-
-		if (config.get('log', false)) {
-			// If logging is enabled, add the '--log' argument with the specified log file
-			args.push('--log', config.get('logFile', '/tmp/bpp-lsp.log'));
-		}
-
-		// Get the target bash version
-		// Note: '-b' was introduced in 0.8.0
-		if (isVersionGreaterOrEqual(serverVersion, [0, 8, 0])) {
-			const targetBashVersion = config.get('targetBashVersion', '5.2');
-			args.push(`-b${targetBashVersion}`);
-		} else {
-			vscode.window.showInformationMessage('Bash++ Language Server version does not support target bash version configuration. Please upgrade to bpp-lsp 0.8.0 or later to use this feature.');
-		}
-
-		// Get the thread count for the language server
-		// Note: '-j' was introduced in 0.8.11
-		if (isVersionGreaterOrEqual(serverVersion, [0, 8, 11])) {
-			const threadCount = config.get('threadCount', 0);
-			if (threadCount > 0) {
-				args.push(`-j${threadCount}`);
-			}
-		} else {
-			vscode.window.showInformationMessage('Bash++ Language Server version does not support thread count configuration. Please upgrade to bpp-lsp 0.8.11 or later to use this feature.');
-		}
-
-		// Add the flags from the configuration
-		const flags = config.get('flags', '');
-		if (flags) {
-			args.push(...flags.split(' '));
-		}
-
-		const serverOptions = {
-			run: {
-				command: serverPath,
-				args,
-				transport: TransportKind.stdio
-			},
-
-		};
-
-		const clientOptions = {
-			documentSelector: [{ scheme: 'file', language: 'bashpp' }],
-			synchronize: {
-				fileEvents: vscode.workspace.createFileSystemWatcher('**/*.bpp')
-			}
-		};
-
-		client = new LanguageClient(
-			'bashppLanguageServer',
-			'Bash++ Language Server',
-			serverOptions,
-			clientOptions
-		);
-		context.subscriptions.push(client);
-		client.start();
+		throw err;
 	}
 }
 
+function startClient() {
+	return serializeLifecycle(startClientNow);
+}
+
+function stopClient() {
+	return serializeLifecycle(stopClientNow);
+}
+
+function restartClient() {
+	return serializeLifecycle(async () => {
+		await stopClientNow();
+		await startClientNow();
+	});
+}
+
 async function activate(context) {
+	deactivating = false;
 	console.log('Bash++ extension is activating...');
 	// Register commands
 	context.subscriptions.push(
@@ -160,7 +211,7 @@ async function activate(context) {
 		vscode.commands.registerCommand('bashpp.enableLanguageServer', async () => {
 			await vscode.workspace.getConfiguration('bashpp.languageServer')
 				.update('enabled', true, vscode.ConfigurationTarget.Global);
-			await startClient(context);
+			await startClient();
 			vscode.window.showInformationMessage('Bash++ Language Server enabled.');
 		}),
 
@@ -172,9 +223,11 @@ async function activate(context) {
 		}),
 
 		vscode.commands.registerCommand('bashpp.restartLanguageServer', async () => {
-			await stopClient();
-			await startClient(context);
-			vscode.window.showInformationMessage('Bash++ Language Server restarted.');
+			await restartClient();
+			const enabled = vscode.workspace.getConfiguration('bashpp.languageServer').get('enabled', true);
+			vscode.window.showInformationMessage(enabled
+				? 'Bash++ Language Server restarted.'
+				: 'Bash++ Language Server is disabled.');
 		}),
 
 		vscode.commands.registerCommand('bashpp.openSettings', () => {
@@ -184,19 +237,20 @@ async function activate(context) {
 		// Watch for configuration changes
 		vscode.workspace.onDidChangeConfiguration(event => {
 			if (event.affectsConfiguration('bashpp.languageServer')) {
-				stopClient().then(() => startClient(context));
+				restartClient().catch(() => {});
 			}
 		})
 	);
 
 	console.log('Bash++ extension commands registered.');
 
-	await startClient(context);
+	await startClient();
 
 	console.log('Bash++ Language Server started.');
 }
 
 function deactivate() {
+	deactivating = true;
 	return stopClient();
 }
 

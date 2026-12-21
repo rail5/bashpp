@@ -31,12 +31,18 @@ namespace {
 // between pure-primitives and pointers.
 std::optional<std::uint32_t> getTokenType(const bpp::IR::Entity* entity) {
 	if (entity == nullptr) return std::nullopt;
-	if (entity->is<bpp::IR::Method>()) return 2; // method
+
 	if (entity->is<bpp::IR::Object>()) {
 		if (entity->is<bpp::IR::ThisPtr>()) return std::nullopt; // Do not change highlighting for keywords @this or @super
 		const auto* obj = static_cast<const bpp::IR::Object*>(entity);
 		if (obj->isNonprimitive()) return 0; // return "variable" for nonprimitive objects
 		return 1; // return "property" for primitives (including pointers)
+	}
+
+	if (entity->is<bpp::IR::Method>()) {
+		const auto* method = static_cast<const bpp::IR::Method*>(entity);
+		if (method->viewName().starts_with("__")) return std::nullopt; // Do not change highlighting for non-callable methods (e.g., __constructor or __destructor)
+		return 2; // method
 	}
 	return std::nullopt;
 }

@@ -248,6 +248,12 @@ program: statements {
 		program->setPosition(line_number, column_number);
 		program->setEndPosition(@1.end.line, @1.end.column);
 	}
+	| statements error {
+		program = std::make_unique<bpp::AST::Program>();
+		program->addChildren(std::move($1));
+		program->setPosition(@1.begin.line, @1.begin.column);
+		program->setEndPosition(@1.end.line, @1.end.column);
+	}
 	;
 
 statements:

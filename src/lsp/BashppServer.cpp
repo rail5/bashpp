@@ -6,6 +6,7 @@
 
 #include "BashppServer.h"
 
+#include <algorithm>
 #include <unistd.h>
 
 #include "generated/PublishDiagnosticsNotification.h"
@@ -18,6 +19,14 @@ namespace bpp::LSP {
 std::mutex BashppServer::output_mutex;
 std::mutex BashppServer::log_mutex;
 
+BashppServer::BashppServer() {
+	did_change_debounce_thread = std::thread([this] { didChangeDebounceLoop(); });
+}
+
+BashppServer::~BashppServer() {
+	cleanup();
+}
+
 void BashppServer::setLogFile(const std::filesystem::path& path) {
 	log_file.open(path, std::ios::app);
 	if (!log_file.is_open()) throw std::runtime_error("Failed to open log file: " + path.string());
@@ -28,19 +37,101 @@ void BashppServer::setTargetBashVersion(const BashVersion& version) {
 }
 
 void BashppServer::setThreadCount(std::size_t num_threads) {
-	if (thread_pool->isActive()) throw std::runtime_error("Cannot change thread count while the thread pool is active.");
-	thread_pool = std::make_unique<ThreadPool>(num_threads);
+	if (job_queue->isActive()) throw std::runtime_error("Cannot change thread count after the job queue has started processing jobs.");
+	job_queue = std::make_unique<JobQueue>(num_threads);
 	log("Set number of threads to: ", num_threads);
 }
 
 void BashppServer::cleanup() {
-	if (exiting.exchange(true)) return; // Already exiting
+	if (cleanup_started.exchange(true)) return; // Already cleaned up
+	exiting.store(true);
+	stopDidChangeDebouncer();
 
+	job_queue->cleanup();
 	if (output_stream) output_stream->flush();
-
-	thread_pool->cleanup();
 	log("Bash++ Language Server cleaned up and exiting.");
 	log_file.close();
+}
+
+void BashppServer::didChangeDebounceLoop() {
+	std::unique_lock<std::mutex> lock(did_change_debounce_mutex);
+	while (!did_change_debounce_stopping) {
+		did_change_debounce_cv.wait(lock, [this] {
+			return did_change_debounce_stopping || !pending_did_changes.empty();
+		});
+		if (did_change_debounce_stopping) return;
+
+		const std::uint64_t revision = did_change_debounce_revision;
+		const auto deadline = did_change_debounce_deadline;
+		const bool interrupted = did_change_debounce_cv.wait_until(lock, deadline, [this, revision] {
+			return did_change_debounce_stopping || did_change_debounce_revision != revision;
+		});
+		if (did_change_debounce_stopping) return;
+		if (interrupted) continue; // A new didChange reset the global quiet period.
+
+		std::unordered_map<std::filesystem::path, std::string> batch;
+		batch.swap(pending_did_changes);
+		if (batch.empty()) continue;
+		const std::uint64_t batch_generation = pending_did_change_generation;
+		pending_did_change_generation = 0;
+
+		job_queue->enqueue({[this, batch = std::move(batch), batch_generation]() {
+			std::vector<std::shared_ptr<bpp::IR::Program>> programs;
+			try {
+				programs = program_pool.reparsePrograms(batch);
+			} catch (const std::exception& e) {
+				log("Failed to re-parse didChange batch: ", e.what());
+			} catch (...) {
+				log("Failed to re-parse didChange batch with an unknown exception.");
+			}
+
+			// Complete the generation even if parsing failed, so deferred requests
+			// cannot remain stranded indefinitely.
+			completeDidChangeGeneration(batch_generation);
+			if (programs.empty()) {
+				log("Failed to re-parse any programs for a didChange batch.");
+				return;
+			}
+			for (const auto& program : programs) {
+				if (program != nullptr) publishDiagnostics(program);
+			}
+		}, true});
+	}
+}
+
+void BashppServer::completeDidChangeGeneration(std::uint64_t generation) {
+	std::vector<DeferredRequest> ready_requests;
+	{
+		std::lock_guard<std::mutex> lock(did_change_debounce_mutex);
+		completed_did_change_generation = std::max(completed_did_change_generation, generation);
+		auto it = deferred_requests.begin();
+		while (it != deferred_requests.end()) {
+			if (it->target_generation <= completed_did_change_generation) {
+				ready_requests.push_back(std::move(*it));
+				it = deferred_requests.erase(it);
+			} else {
+				++it;
+			}
+		}
+	}
+
+	for (const auto& deferred : ready_requests) {
+		enqueueRequest(deferred.request, deferred.handler);
+	}
+}
+
+void BashppServer::stopDidChangeDebouncer() {
+	{
+		std::lock_guard<std::mutex> lock(did_change_debounce_mutex);
+		did_change_debounce_stopping = true;
+		pending_did_changes.clear();
+		deferred_requests.clear();
+	}
+	did_change_debounce_cv.notify_all();
+	if (did_change_debounce_thread.joinable() &&
+		did_change_debounce_thread.get_id() != std::this_thread::get_id()) {
+		did_change_debounce_thread.join();
+	}
 }
 
 std::string BashppServer::readHeaderLine(std::streambuf* buffer) {
@@ -64,7 +155,7 @@ void BashppServer::mainLoop() {
 	}
 
 	log("Bash++ Language Server initialized.");
-	log("Using ", thread_pool->getThreadCount(), " threads for processing requests.");
+	log("Using ", job_queue->getThreadCount(), " threads for processing requests.");
 
 	std::streambuf* buffer = input_stream->rdbuf();
 	while (!exiting) {
@@ -100,24 +191,23 @@ void BashppServer::mainLoop() {
 		std::string message(content.begin(), content.end());
 		log("Received message (", content_length, " bytes): ", message);
 
-		// Grab a thread from the pool to process the message
-		thread_pool->enqueue([this, message]() {
-			try {
-				this->processMessage(message);
-			} catch (const std::exception& e) {
-				log("Error processing message: ", e.what());
-			}
-		});
+		try {
+			this->processMessage(message);
+		} catch (const std::exception& e) {
+			log("Error processing message: ", e.what());
+		}
 	}
 	log("Main loop exiting.");
 }
 
 GenericResponseMessage BashppServer::invalidRequestHandler(const GenericRequestMessage& request) {
-	throw std::runtime_error("Request not understood: " + request.method);
-}
-
-void BashppServer::invalidNotificationHandler(const GenericNotificationMessage& request) {
-	throw std::runtime_error("Notification not understood: " + request.method);
+	GenericResponseMessage response;
+	response.id = request.id;
+	ResponseError error;
+	error.code = static_cast<int>(ErrorCodes::MethodNotFound);
+	error.message = "Request method not understood: " + request.method;
+	response.error = error;
+	return response;
 }
 
 void BashppServer::_sendMessage(const std::string& message) {
@@ -139,34 +229,53 @@ void BashppServer::sendNotification(const GenericNotificationMessage& notificati
 }
 
 void BashppServer::processRequest(const GenericRequestMessage& request) {
-	GenericResponseMessage response;
-	response.id = request.id;
-
-	const auto* it = std::find_if(request_handlers.begin(), request_handlers.end(),
+	const auto* const it = std::find_if(request_handlers.begin(), request_handlers.end(),
 		[&request](const RequestHandlerEntry& entry) {
 			return entry.method_name == request.method;
 		}
 	);
-
 	if (it == request_handlers.end()) {
-		log("No handler found for request method: ", request.method);
-		response = invalidRequestHandler(request);
-		sendResponse(response);
+		enqueueRequest(request, nullptr);
 		return;
 	}
 
-	try {
-		response = (this->*(it->handler))(request);
-	} catch (const std::exception& e) {
-		log("Error handling request: ", e.what());
-		ResponseError err;
-		err.code = static_cast<int>(ErrorCodes::InternalError);
-		err.message = "Internal error";
-		err.data = e.what();
-		response.error = err;
+	if (it->requires_fresh_document) {
+		std::lock_guard<std::mutex> lock(did_change_debounce_mutex);
+		const std::uint64_t target_generation = accepted_did_change_generation;
+		if (target_generation > completed_did_change_generation) {
+			deferred_requests.emplace_back(request, it->handler, target_generation);
+			return;
+		}
 	}
 
-	sendResponse(response);
+	enqueueRequest(request, it->handler);
+}
+
+void BashppServer::enqueueRequest(const GenericRequestMessage& request, RequestHandler handler) {
+	job_queue->enqueue({[this, request, handler]() {
+		GenericResponseMessage response;
+		response.id = request.id;
+
+		if (handler == nullptr) {
+			log("No handler found for request method: ", request.method);
+			response = invalidRequestHandler(request);
+			sendResponse(response);
+			return;
+		}
+
+		try {
+			response = (this->*handler)(request);
+		} catch (const std::exception& e) {
+			log("Error handling request: ", e.what());
+			ResponseError err;
+			err.code = static_cast<int>(ErrorCodes::InternalError);
+			err.message = "Internal error";
+			err.data = e.what();
+			response.error = err;
+		}
+
+		sendResponse(response);
+	}, false});
 }
 
 void BashppServer::processNotification(const GenericNotificationMessage& notification) {
@@ -178,15 +287,18 @@ void BashppServer::processNotification(const GenericNotificationMessage& notific
 
 	if (it == notification_handlers.end()) {
 		log("No handler found for notification method: ", notification.method);
-		invalidNotificationHandler(notification);
 		return;
 	}
 
-	try {
-		(this->*(it->handler))(notification);
-	} catch (const std::exception& e) {
-		log("Error handling notification: ", e.what());
-	}
+	job_queue->enqueue(
+		{[this, notification, handler = it->handler]() {
+			try {
+				(this->*handler)(notification);
+			} catch (const std::exception& e) {
+				log("Error handling notification: ", e.what());
+			}
+		}, it->requires_reparse
+	});
 }
 
 void BashppServer::processMessage(const std::string& message) {
@@ -217,10 +329,21 @@ void BashppServer::processMessage(const std::string& message) {
 			log("Received request after shutdown requested, sent error response.");
 			return;
 		}
+		if (request.method == "shutdown") shutdown_requested.store(true);
 		processRequest(request);
 	} else {
 		notification = json_message.get<GenericNotificationMessage>();
-		processNotification(notification);
+		if (shutdown_requested && notification.method != "exit") {
+			log("Received notification after shutdown requested, ignoring: ", notification.method);
+			return;
+		}
+		if (notification.method == "textDocument/didChange") {
+			handleDidChange(notification);
+		} else if (notification.method == "exit") {
+			exit(notification);
+		} else {
+			processNotification(notification);
+		}
 	}
 }
 
@@ -235,13 +358,10 @@ GenericResponseMessage BashppServer::shutdown(const GenericRequestMessage& reque
 
 void BashppServer::exit(const GenericNotificationMessage& /*notification*/) {
 	log("Received exit notification, exiting the server.");
-	cleanup();
-
-	if (!shutdown_requested) {
-		// LSP spec says that if we receive an exit notification without a shutdown request,
-		// that we should exit with error code 1
-		_exit(1);
-	}
+	if (!shutdown_requested) exit_status = 1;
+	// mainLoop returns after this message and the main thread performs cleanup,
+	// allowing queued work to drain before the manager and workers are joined.
+	exiting.store(true);
 }
 
 void BashppServer::publishDiagnostics(std::shared_ptr<bpp::IR::Program> program) {

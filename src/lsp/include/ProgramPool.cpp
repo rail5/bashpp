@@ -5,6 +5,8 @@
  */
 
 #include <fstream>
+#include <set>
+#include <unordered_set>
 
 #include "ProgramPool.h"
 
@@ -325,6 +327,75 @@ std::vector<std::shared_ptr<bpp::IR::Program>> ProgramPool::reparsePrograms(cons
 		}
 	}
 	update_snapshot();
+
+	return successful_reparses;
+}
+
+std::vector<std::shared_ptr<bpp::IR::Program>> ProgramPool::reparsePrograms(
+	const std::unordered_map<std::filesystem::path, std::string>& updated_files
+) {
+	if (updated_files.empty()) return {};
+
+	std::vector<std::shared_ptr<bpp::IR::Program>> successful_reparses;
+	std::vector<std::filesystem::path> files_without_programs;
+	{
+		std::lock_guard<std::recursive_mutex> lock(pool_mutex);
+
+		// Install every latest snapshot before parsing any affected program.
+		for (const auto& [file_path, contents] : updated_files) {
+			unsaved_changes[file_path] = contents;
+		}
+
+		std::set<std::size_t> affected_program_indices;
+		for (const auto& [file_path, _] : updated_files) {
+			auto it = program_indices.find(file_path);
+			if (it == program_indices.end() || it->second.empty()) {
+				files_without_programs.push_back(file_path);
+				continue;
+			}
+			affected_program_indices.insert(it->second.begin(), it->second.end());
+		}
+
+		// Reparse the union of affected program indices, not once per changed file.
+		// Replacing a program updates its dependency index for subsequent batches.
+		for (const std::size_t index : affected_program_indices) {
+			if (index >= programs.size() || programs[index] == nullptr) continue;
+
+			const std::filesystem::path main_source_file = programs[index]->getSourceFile();
+			auto new_program = _parse_program(main_source_file);
+			if (new_program == nullptr) continue;
+
+			successful_reparses.push_back(new_program);
+			programs[index] = new_program;
+
+			for (auto& [file_path, indices] : program_indices) {
+				std::erase(indices, index);
+			}
+			for (const auto& path : new_program->getAllSourceFiles()) {
+				auto& indices_for_path = program_indices[path];
+				if (!std::ranges::contains(indices_for_path, index)) {
+					indices_for_path.push_back(index);
+				}
+			}
+			std::erase_if(program_indices, [](const auto& pair) { return pair.second.empty(); });
+		}
+	}
+	update_snapshot();
+
+	// Preserve the single-file behavior for changed files that did not yet belong to
+	// any pooled program. A prior reparse may have made such a file a dependency, so
+	// query the updated index before creating a new root program.
+	std::unordered_set<const bpp::IR::Program*> included_programs;
+	for (const auto& program : successful_reparses) {
+		if (program != nullptr) included_programs.insert(program.get());
+	}
+	for (const auto& file_path : files_without_programs) {
+		for (const auto& program : getProgramsForFile(file_path)) {
+			if (program != nullptr && included_programs.insert(program.get()).second) {
+				successful_reparses.push_back(program);
+			}
+		}
+	}
 
 	return successful_reparses;
 }

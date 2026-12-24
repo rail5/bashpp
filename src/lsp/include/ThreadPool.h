@@ -5,7 +5,6 @@
  */
 
 #pragma once
-#include <atomic>
 #include <condition_variable>
 #include <functional>
 #include <mutex>
@@ -31,7 +30,6 @@ class ThreadPool {
 		std::mutex queue_mutex;
 		std::condition_variable condition;
 		bool stop = false;
-		std::atomic<bool> active{false}; // Whether the thread pool has accepted any tasks yet
 	public:
 		explicit ThreadPool(std::size_t threads = std::thread::hardware_concurrency());
 		~ThreadPool();
@@ -49,7 +47,6 @@ class ThreadPool {
 		void enqueue(std::function<void()> task);
 		void cleanup();
 		std::size_t getThreadCount() const;
-		bool isActive() const;
 };
 
 } // namespace bpp::LSP

@@ -7,7 +7,7 @@
 
 #include <string>
 
-#include <lsp/ProgramPool.h>
+#include <lsp/include/ProgramPool.h>
 #include <IR/bpp.h>
 
 namespace bpp::LSP {

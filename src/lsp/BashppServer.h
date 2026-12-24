@@ -9,23 +9,27 @@
 #include <iostream>
 #include <thread>
 #include <mutex>
+#include <condition_variable>
 #include <chrono>
 #include <atomic>
+#include <cstdint>
 #include <memory>
 #include <unordered_map>
+#include <vector>
 #include <fstream>
+#include <utility>
 
 #include <nlohmann/json.hpp>
 
 #include <unistd.h>
 
-#include "ThreadPool.h"
-#include "ProgramPool.h"
+#include <lsp/include/JobQueue.h>
+#include <lsp/include/ProgramPool.h>
 
-#include "static/Message.h"
+#include <lsp/static/Message.h>
 
-#include "generated/CompletionList.h"
-#include "generated/CompletionParams.h"
+#include <lsp/generated/CompletionList.h>
+#include <lsp/generated/CompletionParams.h>
 
 #include <include/BashVersion.h>
 
@@ -55,14 +59,15 @@ namespace LSP {
  */
 class BashppServer {
 	public:
-		BashppServer() = default;
-		~BashppServer() = default;
+		BashppServer();
+		~BashppServer();
 		BashppServer(const BashppServer& other) = delete; // Non-copyable
 		BashppServer& operator=(const BashppServer& other) = delete;
 		BashppServer(BashppServer&& other) noexcept = delete; // Non-movable
 		BashppServer& operator=(BashppServer&& other) noexcept = delete;
 
 		void mainLoop();
+		int exitStatus() const { return exit_status; }
 
 		void setLogFile(const std::filesystem::path& path);
 		void setTargetBashVersion(const BashVersion& version);
@@ -126,57 +131,48 @@ class BashppServer {
 		}
 
 	private:
+		using RequestHandler = GenericResponseMessage (BashppServer::*)(const GenericRequestMessage&);
+		struct DeferredRequest {
+			GenericRequestMessage request;
+			RequestHandler handler = nullptr;
+			std::uint64_t target_generation = 0;
+			DeferredRequest(GenericRequestMessage value, RequestHandler request_handler, std::uint64_t generation)
+				: request(std::move(value)), handler(request_handler), target_generation(generation) {}
+		};
+
 		pid_t pid = getpid();
 		std::atomic<bool> exiting = false;
+		std::atomic<bool> cleanup_started = false;
 		std::atomic<bool> shutdown_requested = false;
+		int exit_status = 0;
 
 		// Resources
 		std::istream* input_stream = &std::cin;  // Held as std::stream* for future extensions beyond stdio
 		std::ostream* output_stream = &std::cout;
-		std::unique_ptr<ThreadPool> thread_pool = std::make_unique<ThreadPool>(std::thread::hardware_concurrency());
+		std::unique_ptr<JobQueue> job_queue = std::make_unique<JobQueue>(std::thread::hardware_concurrency());
 		ProgramPool program_pool = ProgramPool(10); // Maximum 10 programs in the pool
 		std::ofstream log_file;
 		bool semantic_tokens_enabled = true;
 
-		// Debouncing didChange notifications
-		struct DebounceState {
-			std::atomic<std::uint64_t> change_generation{0};
-			std::atomic<std::uint64_t> average_reparse_time_in_microseconds{50'000}; // 50ms initial guess
-			std::atomic<std::uint32_t> debounce_time_in_milliseconds{100}; // Start with 100ms
-		};
+		// Global didChange debounce state. Snapshots are URI-keyed, but all documents
+		// share one quiet-period deadline.
+		static constexpr std::chrono::milliseconds did_change_debounce_delay{100};
+		std::mutex did_change_debounce_mutex;
+		std::condition_variable did_change_debounce_cv;
+		std::unordered_map<std::filesystem::path, std::string> pending_did_changes;
+		std::chrono::steady_clock::time_point did_change_debounce_deadline;
+		std::uint64_t did_change_debounce_revision = 0;
+		std::uint64_t accepted_did_change_generation = 0;
+		std::uint64_t pending_did_change_generation = 0;
+		std::uint64_t completed_did_change_generation = 0;
+		std::vector<DeferredRequest> deferred_requests;
+		bool did_change_debounce_stopping = false;
+		std::thread did_change_debounce_thread;
 
-		// Map: program main URI -> DebounceState
-		// Used for adaptive debouncing
-		class DebounceStateMap {
-			private:
-				std::unordered_map<std::string, std::shared_ptr<DebounceState>> states;
-				ProgramPool* pool;
-				std::mutex map_mutex;
-
-				void cleanup() {
-					for (auto it = states.begin(); it != states.end(); ) {
-						if (!pool->hasProgram(it->first)) {
-							it = states.erase(it);
-						} else {
-							it++;
-						}
-					}
-				}
-			public:
-				DebounceStateMap() = delete;
-				explicit DebounceStateMap(ProgramPool* program_pool) : pool(program_pool) {}
-				std::shared_ptr<DebounceState> get(const std::string& uri) {
-					std::lock_guard<std::mutex> lock(map_mutex);
-					cleanup(); // Clean up stale entries on every access
-					auto it = states.find(uri);
-					if (it != states.end()) return it->second;
-					auto new_state = std::make_shared<DebounceState>();
-					states[uri] = new_state;
-					return new_state;
-				}
-		};
-		DebounceStateMap debounce_states = DebounceStateMap(&program_pool);
-		std::atomic<bool> processing_didChange{false};
+		void didChangeDebounceLoop();
+		void stopDidChangeDebouncer();
+		void enqueueRequest(const GenericRequestMessage& request, RequestHandler handler);
+		void completeDidChangeGeneration(std::uint64_t generation);
 
 		static std::string readHeaderLine(std::streambuf* buffer);
 
@@ -186,7 +182,6 @@ class BashppServer {
 		static std::mutex log_mutex; // Mutex for thread-safe logging
 
 		static GenericResponseMessage invalidRequestHandler(const GenericRequestMessage& request);
-		static void invalidNotificationHandler(const GenericNotificationMessage& request);
 
 		void processRequest(const GenericRequestMessage& request);
 		void processNotification(const GenericNotificationMessage& notification);
@@ -282,16 +277,17 @@ class BashppServer {
 			}
 		};
 
-		using RequestHandler = GenericResponseMessage (BashppServer::*)(const GenericRequestMessage&);
 		using NotificationHandler = void (BashppServer::*)(const GenericNotificationMessage&);
 
 		struct RequestHandlerEntry {
 			std::string_view method_name;
 			RequestHandler handler;
+			bool requires_fresh_document;
 		};
 		struct NotificationHandlerEntry {
 			std::string_view method_name;
 			NotificationHandler handler;
+			bool requires_reparse;
 		};
 
 		/**
@@ -299,15 +295,15 @@ class BashppServer {
 		 * 
 		 */
 		static constexpr std::array<RequestHandlerEntry, 9> request_handlers = {{
-			{"initialize",                       &BashppServer::handleInitialize},
-			{"textDocument/definition",          &BashppServer::handleDefinition},
-			{"textDocument/completion",          &BashppServer::handleCompletion},
-			{"textDocument/hover",               &BashppServer::handleHover},
-			{"textDocument/documentSymbol",      &BashppServer::handleDocumentSymbol},
-			{"textDocument/rename",              &BashppServer::handleRename},
-			{"textDocument/references",          &BashppServer::handleReferences},
-			{"textDocument/semanticTokens/full", &BashppServer::handleSemanticTokens},
-			{"shutdown",                         &BashppServer::shutdown}
+			{"initialize",                       &BashppServer::handleInitialize,     false},
+			{"textDocument/definition",          &BashppServer::handleDefinition,     false},
+			{"textDocument/completion",          &BashppServer::handleCompletion,     true},
+			{"textDocument/hover",               &BashppServer::handleHover,          false},
+			{"textDocument/documentSymbol",      &BashppServer::handleDocumentSymbol, false},
+			{"textDocument/rename",              &BashppServer::handleRename,         true},
+			{"textDocument/references",          &BashppServer::handleReferences,     false},
+			{"textDocument/semanticTokens/full", &BashppServer::handleSemanticTokens, true},
+			{"shutdown",                         &BashppServer::shutdown,             false}
 		}};
 
 		/**
@@ -315,12 +311,12 @@ class BashppServer {
 		 * 
 		 */
 		static constexpr std::array<NotificationHandlerEntry, 6> notification_handlers = {{
-			{"textDocument/didOpen",            &BashppServer::handleDidOpen},
-			{"textDocument/didChange",          &BashppServer::handleDidChange},
-			{"workspace/didChangeWatchedFiles", &BashppServer::handleDidChangeWatchedFiles},
-			{"textDocument/didSave",            &BashppServer::handleDidSave},
-			{"textDocument/didClose",           &BashppServer::handleDidClose},
-			{"exit",                            &BashppServer::exit}
+			{"textDocument/didOpen",            &BashppServer::handleDidOpen,               true},
+			{"textDocument/didChange",          &BashppServer::handleDidChange,             true},
+			{"workspace/didChangeWatchedFiles", &BashppServer::handleDidChangeWatchedFiles, true},
+			{"textDocument/didSave",            &BashppServer::handleDidSave,               false},
+			{"textDocument/didClose",           &BashppServer::handleDidClose,              false},
+			{"exit",                            &BashppServer::exit,                        false}
 		}};
 };
 

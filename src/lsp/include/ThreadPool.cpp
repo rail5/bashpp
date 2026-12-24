@@ -9,6 +9,7 @@
 namespace bpp::LSP {
 
 ThreadPool::ThreadPool(std::size_t threads)  {
+	if (threads == 0) threads = 1;
 	for (std::size_t i = 0; i < threads; i++) {
 		workers.emplace_back([this] {
 			while (true) {
@@ -17,15 +18,15 @@ ThreadPool::ThreadPool(std::size_t threads)  {
 					std::unique_lock<std::mutex> lock(this->queue_mutex);
 					this->condition.wait(lock, [this] { return this->stop || !this->tasks.empty(); });
 
-					if (this->stop && this->tasks.empty()) {
-						return; // Exit thread if stop is true and no tasks are left
-					}
+					if (this->stop && this->tasks.empty()) return;
 
 					// Get the next task
 					task = std::move(this->tasks.front());
 					this->tasks.pop();
 				}
-				task(); // Execute the task
+				try {
+					task();
+				} catch (...) {} // Exceptions thrown by tasks are ignored to prevent thread termination.
 			}
 		});
 	}
@@ -40,14 +41,11 @@ ThreadPool::~ThreadPool() {
 	condition.notify_all(); // Notify all threads to wake up and check the stop condition
 
 	for (std::thread& worker : workers) {
-		if (worker.joinable()) {
-			worker.join(); // Wait for all threads to finish
-		}
+		if (worker.joinable()) worker.join(); // Wait for all threads to finish
 	}
 }
 
 void ThreadPool::enqueue(std::function<void()> task)  {
-	this->active.store(true, std::memory_order_release); // Now that we've accepted a task
 	{
 		std::unique_lock<std::mutex> lock(queue_mutex);
 		tasks.push(std::move(task)); // Add the task to the queue
@@ -56,22 +54,19 @@ void ThreadPool::enqueue(std::function<void()> task)  {
 }
 
 void ThreadPool::cleanup() {
-	std::unique_lock<std::mutex> lock(queue_mutex);
-	while (!tasks.empty()) {
-		tasks.pop(); // Clear the task queue
+	{
+		std::unique_lock<std::mutex> lock(queue_mutex);
+		while (!tasks.empty()) tasks.pop(); // Clear any remaining queued tasks
+		stop = true; // Set stop to true to signal all threads to exit
 	}
-	stop = true; // Set stop to true to signal all threads to exit
-	active.store(false, std::memory_order_release);
-	lock.unlock();
 	condition.notify_all(); // Notify all threads to wake up and check the stop condition
+	for (std::thread& worker : workers) {
+		if (worker.joinable() && worker.get_id() != std::this_thread::get_id()) worker.join();
+	}
 }
 
 size_t ThreadPool::getThreadCount() const {
 	return workers.size();
-}
-
-bool ThreadPool::isActive() const {
-	return active.load(std::memory_order_acquire);
 }
 
 } // namespace bpp::LSP

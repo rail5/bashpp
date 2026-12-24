@@ -129,5 +129,5 @@ int main(int argc, char* argv[]) {
 
 	server.mainLoop();
 	server.cleanup();
-	return 0;
+	return server.exitStatus();
 }

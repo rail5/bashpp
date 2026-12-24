@@ -30,16 +30,6 @@ GenericResponseMessage bpp::LSP::BashppServer::handleCompletion(const GenericReq
 		return response;
 	}
 
-	// Wait for processing_didChange to be false before proceeding
-	// Just to make sure we're suggesting completions based on the latest content
-	// When the user types '.', the client will send a didChange notification,
-	// and then immediately after, it'll send a completion request.
-	// We need to ensure that our internally-stored version of the file content
-	// is up-to-date before we resolve the reference and provide completions.
-	do {
-		std::this_thread::sleep_for(std::chrono::milliseconds(50));
-	} while (processing_didChange.load(std::memory_order_acquire));
-
 	// Which character triggered the request?
 	char trigger_character = '.';
 	if (completion_request.params.context.has_value() && completion_request.params.context->triggerCharacter.has_value()) {

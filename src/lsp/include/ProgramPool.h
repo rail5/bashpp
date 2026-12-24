@@ -168,6 +168,17 @@ class ProgramPool {
 		std::vector<std::shared_ptr<bpp::IR::Program>> reparsePrograms(const std::string& file_path);
 
 		/**
+		 * @brief Apply a batch of unsaved file contents and reparse each affected program once.
+		 *
+		 * All updated contents are installed before any program is reparsed. Programs associated
+		 * with multiple changed files are reparsed only once.
+		 *
+		 * @param updated_files Map of changed file paths to their newest unsaved contents.
+		 * @return The successfully reparsed programs, with duplicates removed.
+		 */
+		std::vector<std::shared_ptr<bpp::IR::Program>> reparsePrograms(const std::unordered_map<std::filesystem::path, std::string>& updated_files);
+
+		/**
 		 * @brief Query all programs in the pool for entities at a given source location.
 		 * 
 		 * @param location The source location to query for entities.

@@ -34,6 +34,8 @@ class DataMember : public Object, public Components::ClassMember {
 		void setParentDatamember(const DataMember* parent_datamember) { setParentMember(parent_datamember); }
 		const DataMember* getParentDatamember() const { return static_cast<const DataMember*>(getParentMember()); }
 
+		void addReferencePosition(const SourceLocation& position) const override;
+
 		PRETTYPRINT_OVERRIDE();
 };
 

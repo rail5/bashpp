@@ -130,6 +130,12 @@ std::string Method::getAddress() const {
 	return "bpp__" + getContainingClass()->getName() + "__" + getName();
 }
 
+void Method::addReferencePosition(const SourceLocation& position) const {
+	// References to derived method implementations are also references to the parent method
+	if (const auto* p = getParentMethod()) p->addReferencePosition(position);
+	Components::Named::addReferencePosition(position);
+}
+
 bpp::CodeGen::CodeSegment Method::generateCode(bpp::CodeGen::CodeGenState* state) const {
 	bpp_assert(state != nullptr, "State pointer is null");
 	if (f_points_to_parent_method) return {}; // Skip generating code for non-overridden inherited methods

@@ -149,6 +149,8 @@ class Method : public BashFunction, public Components::ClassMember {
 
 		bool pointsToParentMethod() const { return f_points_to_parent_method; }
 
+		void addReferencePosition(const SourceLocation& position) const override;
+
 		bpp::CodeGen::CodeSegment generateCode(bpp::CodeGen::CodeGenState* state) const override;
 
 		PRETTYPRINT_OVERRIDE();

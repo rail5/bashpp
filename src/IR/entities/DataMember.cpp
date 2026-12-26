@@ -16,6 +16,12 @@ DataMember::DataMember(const std::string& name) : Object(name) {
 	setAddressType(Components::Addressable::AddressType::INSTANCE_RELATIVE);
 }
 
+void DataMember::addReferencePosition(const SourceLocation& position) const {
+	// References to derived datamembers are also references to the parent datamember
+	if (const auto* p = getParentDatamember()) p->addReferencePosition(position);
+	Components::Named::addReferencePosition(position);
+}
+
 PRETTYPRINT_IMPLEMENTATION(DataMember, {
 	std::string indent(indentation_level * PRETTYPRINT_INDENTATION_AMOUNT, ' ');
 

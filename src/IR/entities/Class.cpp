@@ -119,7 +119,6 @@ std::expected<const Method*, NameConflictError> Class::addMethod(std::unique_ptr
 		// Otherwise: override
 		const auto* parent_method = existing_method->getParentMethod();
 		bool wasVirtual = existing_method->isVirtual();
-		const std::deque<SourceLocationRange> reference_positions = existing_method->getReferencePositions(); // copy
 
 		*existing_method = std::move(*method);
 
@@ -127,8 +126,14 @@ std::expected<const Method*, NameConflictError> Class::addMethod(std::unique_ptr
 		existing_method->setIsOverridable(false); // Can't override it twice
 		existing_method->setIsVirtual(wasVirtual);
 		existing_method->setContainingClass(this);
-		for (const auto& ref : reference_positions) {
-			existing_method->addReferencePosition({ref.source_file, ref.start});
+
+		if (parent_method) {
+			if (auto d = existing_method->getDefinitionPosition()) {
+				parent_method->addReferencePosition({d->source_file, d->start.line, d->start.column});
+			}
+			for (const auto& ref : existing_method->getReferencePositions()) {
+				parent_method->addReferencePosition({ref.source_file, ref.start.line, ref.start.column});
+			}
 		}
 
 		return existing_method;

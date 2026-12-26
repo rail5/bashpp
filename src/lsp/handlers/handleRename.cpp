@@ -87,6 +87,9 @@ GenericResponseMessage bpp::LSP::BashppServer::handleRename(const GenericRequest
 		}
 
 		auto references = referenceable_entity->getReferencePositions();
+		if (auto definition = referenceable_entity->getDefinitionPosition()) {
+			references.push_front(*definition);
+		}
 
 		for (const auto& ref : references) {
 			TextEdit single_rename;

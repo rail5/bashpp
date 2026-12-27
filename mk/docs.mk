@@ -70,9 +70,21 @@ process-manual-code-snippets:
 	@echo "Processing included code snippets in $(FILE)..."
 	@while grep -oq '{%- include' $(FILE); do \
 		file=$$(grep -o '{%- include \(.*\) -%}' $(FILE) | head -n 1 | sed 's/{%- include \(.*\) -%}/\1/'); \
-		bppFile=$$(echo $$file | sed 's/.html/.bpp/'); \
+		bppFile=$$(echo $$file | sed 's/\.html/.bpp/'); \
 		content=$$(cat wiki/_includes/$$bppFile); \
-		perl -pe 'BEGIN {undef $$/; $$file = q{\{%- include '"$$file"' -%\}}; $$content = q{'"$$content"'};} s/\Q$$file\E/$$content/g' $(FILE) > $(FILE).tmp && mv $(FILE).tmp $(FILE); \
+		INCLUDE="$$file" CONTENT="$$content" awk '\
+			BEGIN { \
+				inc = "{%- include " ENVIRON["INCLUDE"] " -%}"; \
+				rep = ENVIRON["CONTENT"]; \
+			} \
+			{ \
+				out = ""; rest = $$0; \
+				while ((i = index(rest, inc)) > 0) { \
+					out  = out substr(rest, 1, i - 1) rep; \
+					rest = substr(rest, i + length(inc)); \
+				} \
+				print out rest; \
+			}' $(FILE) > $(FILE).tmp && mv $(FILE).tmp $(FILE); \
 	done
 	@sed -i 's/<div class="highlight"><pre class="highlight"><code>/```bash/g' $(FILE)
 	@sed -i 's/<\/code><\/pre><\/div>/```/g' $(FILE)

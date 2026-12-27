@@ -70,14 +70,14 @@ Language server-specific prerequisites:
  - `nlohmann-json3-dev`
 
 Optional:
- - `pandoc` and `perl` for building the documentation
+ - `pandoc` for building the documentation
  - `debhelper` for building the Debian package and keeping version numbers up-to-date via `dpkg-parsechangelog`
 
 On Debian-based systems, you can install the prerequisites with:
 
 ```bash
 $ sudo apt update
-$ sudo apt install build-essential flex bison libutfcpp-dev pandoc perl debhelper nlohmann-json3-dev
+$ sudo apt install build-essential flex bison libutfcpp-dev pandoc debhelper nlohmann-json3-dev
 ```
 
 #### Building

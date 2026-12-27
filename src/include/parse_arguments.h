@@ -306,12 +306,6 @@ inline Arguments parse_arguments(int argc, char** argv) {
 
 	parser.setInputSource(argc, argv);
 	while (auto opt = parser.next()) {
-		if (opt.getShortOption() == GXGetOpt::Sentinel::NonOptionArgument) {
-			args.set_input_file(opt.getArgument().value());
-			auto [new_argc, new_argv] = parser.getRemainingArgs<std::pair<int, const char* const*>>();
-			args.set_program_arguments(new_argc, new_argv);
-			break; // Stop parsing options after the first non-option argument (the input file)
-		}
 		switch (opt.getShortOption()) {
 			default:
 				std::cerr << "Bash++: Warning: Unhandled option '" << opt.getParsedOptionString() << "'" << std::endl;
@@ -320,6 +314,13 @@ inline Arguments parse_arguments(int argc, char** argv) {
 				throw std::invalid_argument(std::format("Unknown option '{}{}'", opt.getParsedPrefixString(), opt.getParsedOptionString()));
 			case GXGetOpt::Sentinel::MissingRequiredArgument:
 				throw std::invalid_argument(std::format("Option '{}{}' requires an argument", opt.getParsedPrefixString(), opt.getParsedOptionString()));
+			case GXGetOpt::Sentinel::NonOptionArgument:
+			{
+				args.set_input_file(opt.getArgument().value());
+				auto [new_argc, new_argv] = parser.getRemainingArgs<std::pair<int, const char* const*>>();
+				args.set_program_arguments(new_argc, new_argv);
+				return args; // Stop parsing options after the first non-option argument (the input file)
+			}
 			case 'b':
 				args.set_target_bash_version(opt.getArgument().value());
 				break;

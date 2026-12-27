@@ -243,9 +243,7 @@ void yyerror(const char *s);
 program: statements {
 		program = std::make_unique<bpp::AST::Program>();
 		program->addChildren(std::move($1));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		program->setPosition(line_number, column_number);
+		program->setPosition(@1.begin.line, @1.begin.column);
 		program->setEndPosition(@1.end.line, @1.end.column);
 	}
 	| statements error {
@@ -266,9 +264,7 @@ statement:
 		set_incoming_token_can_be_lvalue(true, yyscanner);
 		set_received_local_keyword(false, yyscanner);
 		auto node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->setText($1);
 		$$ = std::move(node);
@@ -307,9 +303,7 @@ statement:
 shell_command_sequence:
 	pipeline %prec CONCAT_STOP {
 		auto node = std::make_unique<bpp::AST::BashCommandSequence>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
@@ -328,9 +322,7 @@ shell_command_sequence:
 pipeline:
 	shell_command %prec CONCAT_STOP {
 		auto node = std::make_unique<bpp::AST::BashPipeline>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
@@ -355,9 +347,7 @@ shell_command:
 	simple_command %prec CONCAT_STOP { current_command_can_receive_lvalues = true; $$ = std::move($1); }
 	| bash_case_statement command_redirections %prec CONCAT_STOP {
 		auto node = std::make_unique<bpp::AST::BashCommand>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->addChild(std::move($1));
 		node->addChildren(std::move($2));
@@ -365,9 +355,7 @@ shell_command:
 	}
 	| bash_select_statement command_redirections %prec CONCAT_STOP {
 		auto node = std::make_unique<bpp::AST::BashCommand>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->addChild(std::move($1));
 		node->addChildren(std::move($2));
@@ -375,9 +363,7 @@ shell_command:
 	}
 	| bash_for_statement command_redirections %prec CONCAT_STOP {
 		auto node = std::make_unique<bpp::AST::BashCommand>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->addChild(std::move($1));
 		node->addChildren(std::move($2));
@@ -385,9 +371,7 @@ shell_command:
 	}
 	| bash_arithmetic_for_statement command_redirections %prec CONCAT_STOP {
 		auto node = std::make_unique<bpp::AST::BashCommand>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->addChild(std::move($1));
 		node->addChildren(std::move($2));
@@ -395,9 +379,7 @@ shell_command:
 	}
 	| bash_if_statement command_redirections %prec CONCAT_STOP {
 		auto node = std::make_unique<bpp::AST::BashCommand>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->addChild(std::move($1));
 		node->addChildren(std::move($2));
@@ -405,9 +387,7 @@ shell_command:
 	}
 	| bash_while_statement command_redirections %prec CONCAT_STOP {
 		auto node = std::make_unique<bpp::AST::BashCommand>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->addChild(std::move($1));
 		node->addChildren(std::move($2));
@@ -415,9 +395,7 @@ shell_command:
 	}
 	| bash_until_statement command_redirections %prec CONCAT_STOP {
 		auto node = std::make_unique<bpp::AST::BashCommand>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->addChild(std::move($1));
 		node->addChildren(std::move($2));
@@ -439,9 +417,7 @@ command_redirections:
 simple_command_sequence:
 	simple_pipeline %prec CONCAT_STOP {
 		auto node = std::make_unique<bpp::AST::BashCommandSequence>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
@@ -461,9 +437,7 @@ simple_pipeline:
 	simple_command %prec CONCAT_STOP {
 		current_command_can_receive_lvalues = true;
 		auto node = std::make_unique<bpp::AST::BashPipeline>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
@@ -484,21 +458,17 @@ simple_pipeline:
 simple_command:
 	simple_command_element {
 		auto node = std::make_unique<bpp::AST::BashCommand>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
 	} %prec CONCAT_STOP
 	| BASH_KEYWORD_RETURN {
 		auto node = std::make_unique<bpp::AST::BashCommand>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		auto rawTextNode = std::make_unique<bpp::AST::RawText>();
-		rawTextNode->setPosition(line_number, column_number);
+		rawTextNode->setPosition(@1.begin.line, @1.begin.column);
 		rawTextNode->setEndPosition(@1.end.line, @1.end.column);
 		rawTextNode->setText($1);
 		node->addChild(std::move(rawTextNode));
@@ -507,12 +477,10 @@ simple_command:
 	}
 	| BASH_KEYWORD_EXIT {
 		auto node = std::make_unique<bpp::AST::BashCommand>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		auto rawTextNode = std::make_unique<bpp::AST::RawText>();
-		rawTextNode->setPosition(line_number, column_number);
+		rawTextNode->setPosition(@1.begin.line, @1.begin.column);
 		rawTextNode->setEndPosition(@1.end.line, @1.end.column);
 		rawTextNode->setText($1);
 		node->addChild(std::move(rawTextNode));
@@ -521,12 +489,10 @@ simple_command:
 	}
 	| BASH_KEYWORD_EXEC {
 		auto node = std::make_unique<bpp::AST::BashCommand>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		auto rawTextNode = std::make_unique<bpp::AST::RawText>();
-		rawTextNode->setPosition(line_number, column_number);
+		rawTextNode->setPosition(@1.begin.line, @1.begin.column);
 		rawTextNode->setEndPosition(@1.end.line, @1.end.column);
 		rawTextNode->setText($1);
 		node->addChild(std::move(rawTextNode));
@@ -616,9 +582,7 @@ simple_command_element:
 	| redirection { $$ = std::move($1); }
 	| BASH_NAMED_FD {
 		auto node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->setText($1);
 		$$ = std::move(node);
@@ -674,9 +638,7 @@ operative_command_element:
 operative_command_word:
 	IDENTIFIER_LVALUE {
 		auto node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->setText($1);
 		$$ = std::move(node);
@@ -720,9 +682,7 @@ redirection:
 			set_incoming_token_can_be_lvalue(true, yyscanner);
 
 		auto node = std::make_unique<bpp::AST::BashRedirection>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->setOperator($1);
 		node->addChild(std::move($3));
@@ -732,9 +692,7 @@ redirection:
 		if (current_command_can_receive_lvalues)
 			set_incoming_token_can_be_lvalue(true, yyscanner);
 		auto node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->setText($1);
 		$$ = std::move(node);
@@ -761,9 +719,7 @@ redirection_operator:
 block:
 	LBRACE whitespace_or_delimiter statements RBRACE {
 		auto node = std::make_unique<bpp::AST::Block>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@4.end.line, @4.end.column);
 		node->addChildren(std::move($3));
 		$$ = std::move(node);
@@ -773,18 +729,14 @@ block:
 valid_rvalue:
 	EMPTY_ASSIGNMENT {
 		auto node = std::make_unique<bpp::AST::Rvalue>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
-		node->setEndPosition(line_number, column_number); // EMPTY_ASSIGNMENT is a zero-length token
+		node->setPosition(@1.begin.line, @1.begin.column);
+		node->setEndPosition(@1.begin.line, @1.begin.column); // EMPTY_ASSIGNMENT is a zero-length token
 		node->addText("");
 		$$ = std::move(node);
 	}
 	| array_assignment {
 		auto node = std::make_unique<bpp::AST::Rvalue>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
@@ -795,9 +747,7 @@ valid_rvalue:
 array_assignment:
 	ARRAY_ASSIGNMENT_START maybe_sequence_of_rvalues ARRAY_ASSIGNMENT_END {
 		auto node = std::make_unique<bpp::AST::ArrayAssignment>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->addChildren(std::move($2));
 		$$ = std::move(node);
@@ -807,9 +757,7 @@ array_assignment:
 concatenated_rvalue:
 	concatenatable_rvalue %prec CONCAT_STOP {
 		auto rvalue = std::make_unique<bpp::AST::Rvalue>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		rvalue->setPosition(line_number, column_number);
+		rvalue->setPosition(@1.begin.line, @1.begin.column);
 		rvalue->setEndPosition(@1.end.line, @1.end.column);
 		rvalue->addChild(std::move($1));
 		$$ = std::move(rvalue);
@@ -825,45 +773,35 @@ concatenated_rvalue:
 concatenatable_rvalue:
 	IDENTIFIER {
 		auto node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->setText($1);
 		$$ = std::move(node);
 	}
 	| INTEGER {
 		auto node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->setText($1);
 		$$ = std::move(node);
 	}
 	| SINGLEQUOTED_STRING {
 		auto node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->setText($1);
 		$$ = std::move(node);
 	}
 	| KEYWORD_NULLPTR {
 		auto node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
-		node->setText(bpp::AST::Token<std::string>("0", line_number, column_number)); // Represent nullptr as 0
+		node->setText(bpp::AST::Token<std::string>("0", @1.begin.line, @1.begin.column)); // Represent nullptr as 0
 		$$ = std::move(node);
 	}
 	| CATCHALL { 
 		auto node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->setText($1);
 		$$ = std::move(node);
@@ -924,9 +862,7 @@ include_statement:
 
 		auto node = std::make_unique<bpp::AST::IncludeStatement>();
 
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@5.begin.line, @5.begin.column);
 		node->setKeyword(keyword);
 		node->setType(type);
@@ -958,9 +894,7 @@ object_instantiation:
 		if ($3 == nullptr) {
 			// Not an object instantiation, but an lvalue object reference
 			auto node = std::make_unique<bpp::AST::ObjectReference>();
-			std::uint32_t line_number = @1.begin.line;
-			std::uint32_t column_number = @1.begin.column;
-			node->setPosition(line_number, column_number);
+			node->setPosition(@1.begin.line, @1.begin.column);
 			node->setEndPosition(@2.end.line, @2.end.column);
 			node->setRootIdentifier($2);
 			node->setLvalue(true);
@@ -972,9 +906,7 @@ object_instantiation:
 		} else {
 			// Use the ObjectInstantiation node returned by instantiation_suffix
 			auto node = static_uniqueptr_cast<bpp::AST::ObjectInstantiation>(std::move($3));
-			std::uint32_t line_number = @1.begin.line;
-			std::uint32_t column_number = @1.begin.column;
-			node->setPosition(line_number, column_number);
+			node->setPosition(@1.begin.line, @1.begin.column);
 			node->setEndPosition(@3.end.line, @3.end.column);
 			node->setType($2);
 			$$ = std::move(node);
@@ -1008,9 +940,7 @@ pointer_declaration_preface:
 		set_incoming_token_can_be_lvalue(true, yyscanner); // The following identifier should be an lvalue, let the lexer know
 
 		auto node = std::make_unique<bpp::AST::ObjectInstantiation>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 
 		node->setType($2);
 		node->setIsPointer(true);
@@ -1021,9 +951,7 @@ pointer_declaration_preface:
 new_statement:
 	KEYWORD_NEW WS IDENTIFIER {
 		auto node = std::make_unique<bpp::AST::NewStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->setType($3);
 
@@ -1034,9 +962,7 @@ new_statement:
 delete_statement:
 	KEYWORD_DELETE WS object_reference {
 		auto node = std::make_unique<bpp::AST::DeleteStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->addChild(std::move($3));
 
@@ -1045,9 +971,7 @@ delete_statement:
 	|
 	KEYWORD_DELETE WS self_reference {
 		auto node = std::make_unique<bpp::AST::DeleteStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->addChild(std::move($3));
 
@@ -1058,9 +982,7 @@ delete_statement:
 class_definition:
 	KEYWORD_CLASS WS IDENTIFIER maybe_parent_class block {
 		auto node = std::make_unique<bpp::AST::ClassDefinition>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@5.end.line, @5.end.column);
 		node->setClassName($3);
 		node->setParentClassName($4);
@@ -1077,9 +999,8 @@ maybe_parent_class:
 datamember_declaration:
 	access_modifier IDENTIFIER_LVALUE maybe_value_assignment maybe_whitespace DELIM {
 		auto node = std::make_unique<bpp::AST::DatamemberDeclaration>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->setAccessModifier($1);
 		node->setIdentifier($2);
@@ -1089,9 +1010,7 @@ datamember_declaration:
 	}
 	| access_modifier object_instantiation maybe_whitespace DELIM {
 		auto node = std::make_unique<bpp::AST::DatamemberDeclaration>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 
 		if (dynamic_cast<bpp::AST::ObjectInstantiation*>($2.get()) == nullptr) {
@@ -1125,9 +1044,7 @@ datamember_declaration:
 	}
 	| access_modifier pointer_declaration maybe_whitespace DELIM {
 		auto node = std::make_unique<bpp::AST::DatamemberDeclaration>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 
 		node->setAccessModifier($1);
@@ -1163,9 +1080,7 @@ maybe_value_assignment:
 value_assignment:
 	assignment_operator valid_rvalue {
 		auto node = std::make_unique<bpp::AST::ValueAssignment>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 
 		node->setOperator($1);
@@ -1189,9 +1104,7 @@ assignment_operator:
 method_definition:
 	access_modifier KEYWORD_METHOD WS IDENTIFIER WS maybe_parameter_list block {
 		auto node = std::make_unique<bpp::AST::MethodDefinition>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@7.end.line, @7.end.column);
 
 		node->setAccessModifier($1);
@@ -1205,9 +1118,7 @@ method_definition:
 	}
 	| KEYWORD_VIRTUAL WS access_modifier KEYWORD_METHOD WS IDENTIFIER WS maybe_parameter_list block {
 		auto node = std::make_unique<bpp::AST::MethodDefinition>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@9.end.line, @9.end.column);
 
 		node->setAccessModifier($3);
@@ -1267,9 +1178,7 @@ parameter:
 constructor_definition:
 	KEYWORD_CONSTRUCTOR WS block {
 		auto node = std::make_unique<bpp::AST::ConstructorDefinition>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->adoptChildren(std::move($3));
 		$$ = std::move(node);
@@ -1279,9 +1188,7 @@ constructor_definition:
 destructor_definition:
 	KEYWORD_DESTRUCTOR WS block {
 		auto node = std::make_unique<bpp::AST::DestructorDefinition>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->adoptChildren(std::move($3));
 		$$ = std::move(node);
@@ -1291,9 +1198,7 @@ destructor_definition:
 doublequoted_string:
 	QUOTE_BEGIN quote_contents QUOTE_END {
 		auto node = static_uniqueptr_cast<bpp::AST::DoublequotedString>(std::move($2));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 
 		$$ = std::move(node);
@@ -1329,9 +1234,7 @@ string_interpolation:
 object_reference:
 	AT IDENTIFIER maybe_descend_object_hierarchy {
 		auto node = static_uniqueptr_cast<bpp::AST::ObjectReference>(std::move($3));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 
 		node->setRootIdentifier($2);
@@ -1342,9 +1245,7 @@ object_reference:
 	}
 	| REF_START maybe_hash IDENTIFIER maybe_descend_object_hierarchy maybe_array_index REF_END {
 		auto node = static_uniqueptr_cast<bpp::AST::ObjectReference>(std::move($4));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@6.end.line, @6.end.column);
 
 		node->setRootIdentifier($3);
@@ -1364,9 +1265,7 @@ object_reference:
 object_reference_lvalue:
 	AT_LVALUE IDENTIFIER maybe_descend_object_hierarchy maybe_array_index {
 		auto node = static_uniqueptr_cast<bpp::AST::ObjectReference>(std::move($3));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 
 		node->setRootIdentifier($2);
@@ -1379,9 +1278,7 @@ object_reference_lvalue:
 	}
 	| REF_START_LVALUE maybe_hash IDENTIFIER maybe_descend_object_hierarchy maybe_array_index REF_END {
 		auto node = static_uniqueptr_cast<bpp::AST::ObjectReference>(std::move($4));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@6.end.line, @6.end.column);
 
 		node->setRootIdentifier($3);
@@ -1401,9 +1298,7 @@ object_reference_lvalue:
 self_reference:
 	KEYWORD_THIS maybe_descend_object_hierarchy {
 		auto node = static_uniqueptr_cast<bpp::AST::ObjectReference>(std::move($2));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 
 		node->setRootIdentifier(bpp::AST::Token<std::string>("this", @1.begin.line, @1.begin.column + 1));
@@ -1414,9 +1309,7 @@ self_reference:
 	}
 	| REF_START maybe_hash KEYWORD_THIS maybe_descend_object_hierarchy maybe_array_index REF_END {
 		auto node = static_uniqueptr_cast<bpp::AST::ObjectReference>(std::move($4));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@6.end.line, @6.end.column);
 
 		node->setRootIdentifier(bpp::AST::Token<std::string>("this", @3.begin.line, @3.begin.column + 1));
@@ -1433,9 +1326,7 @@ self_reference:
 	}
 	| KEYWORD_SUPER maybe_descend_object_hierarchy {
 		auto node = static_uniqueptr_cast<bpp::AST::ObjectReference>(std::move($2));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 
 		node->setRootIdentifier(bpp::AST::Token<std::string>("super", @1.begin.line, @1.begin.column + 1));
@@ -1446,9 +1337,7 @@ self_reference:
 	}
 	| REF_START maybe_hash KEYWORD_SUPER maybe_descend_object_hierarchy maybe_array_index REF_END {
 		auto node = static_uniqueptr_cast<bpp::AST::ObjectReference>(std::move($4));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@6.end.line, @6.end.column);
 
 		node->setRootIdentifier(bpp::AST::Token<std::string>("super", @3.begin.line, @3.begin.column + 1));
@@ -1468,9 +1357,7 @@ self_reference:
 self_reference_lvalue:
 	KEYWORD_THIS_LVALUE maybe_descend_object_hierarchy maybe_array_index {
 		auto node = static_uniqueptr_cast<bpp::AST::ObjectReference>(std::move($2));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 
 		node->setRootIdentifier(bpp::AST::Token<std::string>("this", @1.begin.line, @1.begin.column + 1));
@@ -1483,9 +1370,7 @@ self_reference_lvalue:
 	}
 	| REF_START_LVALUE maybe_hash KEYWORD_THIS maybe_descend_object_hierarchy maybe_array_index REF_END {
 		auto node = static_uniqueptr_cast<bpp::AST::ObjectReference>(std::move($4));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@6.end.line, @6.end.column);
 
 		node->setRootIdentifier(bpp::AST::Token<std::string>("this", @3.begin.line, @3.begin.column + 1));
@@ -1502,9 +1387,7 @@ self_reference_lvalue:
 	}
 	| KEYWORD_SUPER_LVALUE maybe_descend_object_hierarchy {
 		auto node = static_uniqueptr_cast<bpp::AST::ObjectReference>(std::move($2));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 
 		node->setRootIdentifier(bpp::AST::Token<std::string>("super", @1.begin.line, @1.begin.column + 1));
@@ -1515,9 +1398,7 @@ self_reference_lvalue:
 	}
 	| REF_START_LVALUE maybe_hash KEYWORD_SUPER maybe_descend_object_hierarchy maybe_array_index REF_END {
 		auto node = static_uniqueptr_cast<bpp::AST::ObjectReference>(std::move($4));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@6.end.line, @6.end.column);
 
 		node->setRootIdentifier(bpp::AST::Token<std::string>("super", @3.begin.line, @3.begin.column + 1));
@@ -1546,9 +1427,7 @@ maybe_descend_object_hierarchy:
 maybe_array_index:
 	/* empty */ { $$ = nullptr; }
 	| ARRAY_INDEX_START array_index ARRAY_INDEX_END {
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		$2->setPosition(line_number, column_number);
+		$2->setPosition(@1.begin.line, @1.begin.column);
 		$2->setEndPosition(@3.end.line, @3.end.column);
 		$$ = std::move($2);
 	}
@@ -1557,9 +1436,7 @@ maybe_array_index:
 array_index:
 	valid_rvalue {
 		auto node = std::make_unique<bpp::AST::ArrayIndex>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
@@ -1567,13 +1444,11 @@ array_index:
 	| AT {
 		// '@' is a valid array index, as in ${array[@]}
 		auto node = std::make_unique<bpp::AST::ArrayIndex>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		auto atNode = std::make_unique<bpp::AST::RawText>();
-		atNode->setPosition(line_number, column_number);
-		atNode->setText(bpp::AST::Token<std::string>("@", line_number, column_number));
+		atNode->setPosition(@1.begin.line, @1.begin.column);
+		atNode->setText(bpp::AST::Token<std::string>("@", @1.begin.line, @1.begin.column));
 		node->addChild(std::move(atNode));
 		$$ = std::move(node);
 	}
@@ -1592,9 +1467,7 @@ maybe_hash:
 bash_variable:
 	BASH_VAR_START maybe_exclam maybe_hash IDENTIFIER maybe_array_index maybe_parameter_expansion BASH_VAR_END {
 		auto node = std::make_unique<bpp::AST::BashVariable>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@7.end.line, @7.end.column);
 
 		bpp::AST::Token<std::string> text;
@@ -1608,15 +1481,13 @@ bash_variable:
 	}
 	| BASH_VAR {
 		auto node = std::make_unique<bpp::AST::BashVariable>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 
 		bpp::AST::Token<std::string> text;
-		text.setLine(line_number);
+		text.setLine(@1.begin.line);
 		// Skip the '$' at the beginning of the token
-		text.setColumn(column_number + 1);
+		text.setColumn(@1.begin.column + 1);
 		text.setValue($1.getValue().substr(1));
 		node->setText(text);
 		$$ = std::move(node);
@@ -1627,9 +1498,7 @@ maybe_parameter_expansion:
 	/* empty */ { $$ = nullptr; }
 	| EXPANSION_BEGIN valid_rvalue {
 		auto node = std::make_unique<bpp::AST::ParameterExpansion>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->setExpansionBegin($1);
 		node->addChild(std::move($2));
@@ -1637,9 +1506,7 @@ maybe_parameter_expansion:
 	}
 	| EXPANSION_BEGIN PARAMETER_EXPANSION_CONTENT {
 		auto node = std::make_unique<bpp::AST::ParameterExpansion>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->setExpansionBegin($1);
 		auto contentNode = std::make_unique<bpp::AST::RawText>();
@@ -1653,9 +1520,7 @@ maybe_parameter_expansion:
 dynamic_cast:
 	KEYWORD_DYNAMIC_CAST LANGLE cast_target RANGLE WS valid_rvalue {
 		auto node = std::make_unique<bpp::AST::DynamicCast>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@6.end.line, @6.end.column);
 		node->addChild(std::move($3)); // cast_target
 		node->addChild(std::move($6)); // valid_rvalue
@@ -1666,36 +1531,28 @@ dynamic_cast:
 cast_target:
 	IDENTIFIER {
 		auto node = std::make_unique<bpp::AST::DynamicCastTarget>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->setTargetType($1);
 		$$ = std::move(node);
 	}
 	| bash_variable {
 		auto node = std::make_unique<bpp::AST::DynamicCastTarget>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
 	}
 	| object_reference {
 		auto node = std::make_unique<bpp::AST::DynamicCastTarget>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
 	}
 	| self_reference {
 		auto node = std::make_unique<bpp::AST::DynamicCastTarget>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
@@ -1707,9 +1564,7 @@ object_assignment:
 		set_incoming_token_can_be_lvalue(true, yyscanner); // Lvalues can follow assignments
 
 		auto node = std::make_unique<bpp::AST::ObjectAssignment>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->addChild(std::move($1));
 		node->addChild(std::move($2));
@@ -1719,9 +1574,7 @@ object_assignment:
 		set_incoming_token_can_be_lvalue(true, yyscanner); // Lvalues can follow assignments
 
 		auto node = std::make_unique<bpp::AST::ObjectAssignment>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->addChild(std::move($1));
 		node->addChild(std::move($2));
@@ -1731,9 +1584,7 @@ object_assignment:
 		set_incoming_token_can_be_lvalue(true, yyscanner); // Lvalues can follow assignments
 
 		auto node = std::make_unique<bpp::AST::ObjectAssignment>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->addChild(std::move($1));
 		node->addChild(std::move($2));
@@ -1746,9 +1597,7 @@ shell_variable_assignment:
 		set_incoming_token_can_be_lvalue(true, yyscanner); // Lvalues can follow assignments
 
 		auto node = std::make_unique<bpp::AST::PrimitiveAssignment>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->setIdentifier($1);
 		node->addChild(std::move($2));
@@ -1759,9 +1608,7 @@ shell_variable_assignment:
 		set_received_local_keyword(true, yyscanner); // Mark that we received the 'local' keyword for this line
 
 		auto node = std::make_unique<bpp::AST::PrimitiveAssignment>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@4.end.line, @4.end.column);
 		node->setLocal(true);
 		node->setIdentifier($3);
@@ -1833,9 +1680,7 @@ pointer_dereference_lvalue:
 typeof_expression:
 	KEYWORD_TYPEOF WS valid_rvalue {
 		auto node = std::make_unique<bpp::AST::TypeofExpression>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->addChild(std::move($3));
 		$$ = std::move(node);
@@ -1844,9 +1689,7 @@ typeof_expression:
 supershell:
 	SUPERSHELL_START statements SUPERSHELL_END {
 		auto node = std::make_unique<bpp::AST::Supershell>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->addChildren(std::move($2));
 		$$ = std::move(node);
@@ -1856,9 +1699,7 @@ supershell:
 subshell_raw:
 	SUBSHELL_START statements SUBSHELL_END {
 		auto node = std::make_unique<bpp::AST::RawSubshell>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->addChildren(std::move($2));
 		$$ = std::move(node);
@@ -1873,9 +1714,7 @@ subshell_substitution:
 dollar_subshell:
 	SUBSHELL_SUBSTITUTION_START statements SUBSHELL_SUBSTITUTION_END {
 		auto node = std::make_unique<bpp::AST::SubshellSubstitution>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		// Special check, barely documented by Bash (https://www.gnu.org/software/bash/manual/bash.html#Command-Substitution):
 		// If 'statements' contains ONLY an input redirection and NOTHING ELSE,
@@ -1894,9 +1733,7 @@ deprecated_subshell:
 		assert($1 == $3 && "Mismatched deprecated subshell nesting depths!");
 
 		auto node = std::make_unique<bpp::AST::SubshellSubstitution>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->addChildren(std::move($2));
 		$$ = std::move(node);
@@ -1906,9 +1743,7 @@ deprecated_subshell:
 process_substitution:
 	PROCESS_SUBSTITUTION_START statements PROCESS_SUBSTITUTION_END {
 		auto node = std::make_unique<bpp::AST::ProcessSubstitution>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->setSubstitutionStart($1);
 		node->addChildren(std::move($2));
@@ -1929,9 +1764,7 @@ heredoc_header:
 heredoc_body:
 	HEREDOC_CONTENT_START heredoc_content HEREDOC_END {
 		auto node = static_uniqueptr_cast<bpp::AST::HeredocBody>(std::move($2));
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->setDelimiter($3);
 		$$ = std::move(node);
@@ -1955,9 +1788,7 @@ heredoc_content:
 herestring:
 	HERESTRING_START maybe_whitespace valid_rvalue {
 		auto node = std::make_unique<bpp::AST::HereString>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->addChild(std::move($3));
 		$$ = std::move(node);
@@ -1967,9 +1798,7 @@ herestring:
 bash_case_statement:
 	BASH_KEYWORD_CASE WS bash_case_header bash_case_body BASH_KEYWORD_ESAC {
 		auto node = std::make_unique<bpp::AST::BashCaseStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@5.end.line, @5.end.column);
 		node->addChild(std::move($3)); // bash_case_input
 		node->addChildren(std::move($4)); // bash_case_body
@@ -1985,9 +1814,7 @@ bash_case_input:
 	valid_rvalue {
 		set_bash_case_input_received(true, yyscanner);
 		auto node = std::make_unique<bpp::AST::BashCaseInput>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
@@ -2002,9 +1829,7 @@ bash_case_body:
 bash_case_pattern:
 	bash_case_pattern_header BASH_CASE_PATTERN_DELIM statements BASH_CASE_PATTERN_TERMINATOR {
 		auto node = std::make_unique<bpp::AST::BashCasePattern>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@4.end.line, @4.end.column);
 		node->addChild(std::move($1)); // pattern header
 		node->addChildren(std::move($3)); // statements
@@ -2052,9 +1877,7 @@ bash_select_statement:
 			selectStatement->setVariable(forStatement->VARIABLE());
 			selectStatement->adoptChildren(std::move($3));
 		}
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		selectStatement->setPosition(line_number, column_number);
+		selectStatement->setPosition(@1.begin.line, @1.begin.column);
 		selectStatement->setEndPosition(@8.end.line, @8.end.column);
 
 		selectStatement->addChildren(std::move($7));
@@ -2071,9 +1894,7 @@ bash_select_statement:
 			selectStatement->setVariable(forStatement->VARIABLE());
 			selectStatement->adoptChildren(std::move($3));
 		}
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		selectStatement->setPosition(line_number, column_number);
+		selectStatement->setPosition(@1.begin.line, @1.begin.column);
 		selectStatement->setEndPosition(@6.end.line, @6.end.column);
 
 		selectStatement->adoptChildren(std::move($6));
@@ -2088,9 +1909,7 @@ bash_for_or_select_header:
 		// If it winds up being 'select' instead, the AST node will be updated later
 		// When we're in the bash_select_statement rule
 		auto forStatement = std::make_unique<bpp::AST::BashForStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		forStatement->setPosition(line_number, column_number);
+		forStatement->setPosition(@1.begin.line, @1.begin.column);
 		forStatement->setVariable($1);
 		forStatement->addChild(std::move($2));
 		$$ = std::move(forStatement);
@@ -2107,9 +1926,7 @@ bash_for_or_select_maybe_in_something:
 	}
 	| WS BASH_KEYWORD_IN maybe_whitespace {
 		auto node = std::make_unique<bpp::AST::BashInCondition>();
-		std::uint32_t line_number = @2.begin.line;
-		std::uint32_t column_number = @2.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@2.begin.line, @2.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		$$ = std::move(node); // 'in' with no input, valid in Bash
 	}
@@ -2125,9 +1942,7 @@ bash_for_or_select_variable:
 bash_for_or_select_input:
 	valid_rvalue {
 		auto node = std::make_unique<bpp::AST::BashInCondition>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
@@ -2164,9 +1979,7 @@ bash_for_statement:
 		} else {
 			forStatement = static_uniqueptr_cast<bpp::AST::BashForStatement>(std::move($3));
 		}
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		forStatement->setPosition(line_number, column_number);
+		forStatement->setPosition(@1.begin.line, @1.begin.column);
 		forStatement->setEndPosition(@8.end.line, @8.end.column);
 		forStatement->addChildren(std::move($7));
 		$$ = std::move(forStatement);
@@ -2183,9 +1996,7 @@ bash_for_statement:
 		} else {
 			forStatement = static_uniqueptr_cast<bpp::AST::BashForStatement>(std::move($3));
 		}
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		forStatement->setPosition(line_number, column_number);
+		forStatement->setPosition(@1.begin.line, @1.begin.column);
 		forStatement->setEndPosition(@6.end.line, @6.end.column);
 		forStatement->adoptChildren(std::move($6));
 		$$ = std::move(forStatement);
@@ -2202,9 +2013,7 @@ bash_for_statement:
 bash_arithmetic_for_statement:
 	BASH_KEYWORD_FOR WS arithmetic_for_condition BASH_KEYWORD_DO statements BASH_KEYWORD_DONE {
 		auto node = std::make_unique<bpp::AST::BashArithmeticForStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@6.end.line, @6.end.column);
 		node->addChild(std::move($3)); // for condition
 		node->addChildren(std::move($5)); // statements
@@ -2212,9 +2021,7 @@ bash_arithmetic_for_statement:
 	}
 	| BASH_KEYWORD_FOR WS arithmetic_for_condition DELIM maybe_whitespace BASH_KEYWORD_DO statements BASH_KEYWORD_DONE {
 		auto node = std::make_unique<bpp::AST::BashArithmeticForStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@8.end.line, @8.end.column);
 		node->addChild(std::move($3)); // for condition
 		node->addChildren(std::move($7)); // statements
@@ -2222,9 +2029,7 @@ bash_arithmetic_for_statement:
 	}
 	| BASH_KEYWORD_FOR WS arithmetic_for_condition block {
 		auto node = std::make_unique<bpp::AST::BashArithmeticForStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@4.end.line, @4.end.column);
 		node->addChild(std::move($3)); // for condition
 		node->adoptChildren(std::move($4)); // block
@@ -2232,9 +2037,7 @@ bash_arithmetic_for_statement:
 	}
 	| BASH_KEYWORD_FOR WS arithmetic_for_condition DELIM maybe_whitespace block {
 		auto node = std::make_unique<bpp::AST::BashArithmeticForStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@6.end.line, @6.end.column);
 		node->addChild(std::move($3)); // for condition
 		node->adoptChildren(std::move($6)); // block
@@ -2245,9 +2048,7 @@ bash_arithmetic_for_statement:
 arithmetic_for_condition:
 	ARITH_FOR_CONDITION_START arith_statement DELIM arith_statement DELIM arith_statement ARITH_FOR_CONDITION_END maybe_whitespace {
 		auto node = std::make_unique<bpp::AST::BashArithmeticForCondition>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@7.end.line, @7.end.column);
 		node->addChild(std::move($2)); // first expression
 		node->addText(" ; ");    // first delimiter
@@ -2269,21 +2070,17 @@ arith_statement:
 	/* empty */ { $$ = std::make_unique<bpp::AST::BashArithmeticStatement>(); }
 	| valid_rvalue {
 		auto node = std::make_unique<bpp::AST::BashArithmeticStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
 	}
 	| IDENTIFIER_LVALUE {
 		auto node = std::make_unique<bpp::AST::BashArithmeticStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		auto rawText = std::make_unique<bpp::AST::RawText>();
-		rawText->setPosition(line_number, column_number);
+		rawText->setPosition(@1.begin.line, @1.begin.column);
 		rawText->setEndPosition(@1.end.line, @1.end.column);
 		rawText->setText($1);
 		node->addChild(std::move(rawText));
@@ -2291,36 +2088,28 @@ arith_statement:
 	}
 	| object_reference_lvalue {
 		auto node = std::make_unique<bpp::AST::BashArithmeticStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
 	}
 	| self_reference_lvalue {
 		auto node = std::make_unique<bpp::AST::BashArithmeticStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
 	}
 	| object_assignment {
 		auto node = std::make_unique<bpp::AST::BashArithmeticStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
 	}
 	| shell_variable_assignment {
 		auto node = std::make_unique<bpp::AST::BashArithmeticStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
@@ -2332,9 +2121,7 @@ arith_statement:
 increment_decrement_expression:
 	arith_condition_term arith_operator {
 		auto node = std::make_unique<bpp::AST::BashArithmeticStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->addChild(std::move($1));
 		node->addText($2);
@@ -2342,9 +2129,7 @@ increment_decrement_expression:
 	}
 	| arith_operator arith_condition_term {
 		auto node = std::make_unique<bpp::AST::BashArithmeticStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@2.end.line, @2.end.column);
 		node->addText($1);
 		node->addChild(std::move($2));
@@ -2355,9 +2140,7 @@ increment_decrement_expression:
 comparison_expression:
 	arith_condition_term maybe_whitespace comparison_operator maybe_whitespace arith_condition_term {
 		auto node = std::make_unique<bpp::AST::BashArithmeticStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@5.end.line, @5.end.column);
 		node->addChild(std::move($1));
 		node->addText($3);
@@ -2380,38 +2163,30 @@ arith_condition_term:
 	| bash_variable { $$ = std::move($1); }
 	| IDENTIFIER_LVALUE {
 		auto node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->setText($1);
 		$$ = std::move(node);
 	}
 	| IDENTIFIER {
 		auto node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->setText($1);
 		$$ = std::move(node);
 	}
 	| INTEGER {
 		auto node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->setText($1);
 		$$ = std::move(node);
 	}
 	| KEYWORD_NULLPTR {
 		auto node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
-		node->setText(bpp::AST::Token<std::string>("0", line_number, column_number));
+		node->setText(bpp::AST::Token<std::string>("0", @1.begin.line, @1.begin.column));
 		$$ = std::move(node);
 	}
 	;
@@ -2427,9 +2202,7 @@ sequence_of_rvalues:
 		auto nodes = std::move($1);
 
 		auto ws_node = std::make_unique<bpp::AST::RawText>();
-		std::uint32_t line_number = @2.begin.line;
-		std::uint32_t column_number = @2.begin.column;
-		ws_node->setPosition(line_number, column_number);
+		ws_node->setPosition(@2.begin.line, @2.begin.column);
 		ws_node->setEndPosition(@2.end.line, @2.end.column);
 		ws_node->setText($2);
 		nodes.emplace_back(std::move(ws_node));
@@ -2447,9 +2220,7 @@ maybe_sequence_of_rvalues:
 bash_arithmetic_substitution:
 	BASH_ARITHMETIC_START maybe_sequence_of_rvalues BASH_ARITHMETIC_END {
 		auto node = std::make_unique<bpp::AST::BashArithmeticSubstitution>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->addChildren(std::move($2));
 		$$ = std::move(node);
@@ -2467,9 +2238,7 @@ bash_if_statement:
 bash_if_root_branch:
 	BASH_KEYWORD_IF bash_if_condition DELIM maybe_whitespace BASH_KEYWORD_THEN maybe_whitespace statements {
 		auto node = std::make_unique<bpp::AST::BashIfStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 
 		auto rootBranch = std::make_unique<bpp::AST::BashIfBranch>();
 		rootBranch->setPosition(@1.begin.line, @1.begin.column);
@@ -2488,9 +2257,7 @@ bash_if_condition:
 	simple_command_sequence {
 		set_bash_if_condition_received(true, yyscanner);
 		auto node = std::make_unique<bpp::AST::BashIfCondition>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
@@ -2505,9 +2272,7 @@ maybe_bash_if_else_branches:
 bash_if_else_branch:
 	BASH_KEYWORD_ELIF bash_if_condition DELIM maybe_whitespace BASH_KEYWORD_THEN maybe_whitespace statements {
 		auto node = std::make_unique<bpp::AST::BashIfBranch>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@7.end.line, @7.end.column);
 		node->setHasCondition(true);
 		node->setIsRootBranch(false);
@@ -2518,9 +2283,7 @@ bash_if_else_branch:
 	}
 	| BASH_KEYWORD_ELSE DELIM maybe_whitespace statements {
 		auto node = std::make_unique<bpp::AST::BashIfBranch>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@4.end.line, @4.end.column);
 		// 'else' branch has no condition
 		node->setHasCondition(false);
@@ -2534,9 +2297,7 @@ bash_if_else_branch:
 bash_while_statement:
 	BASH_KEYWORD_WHILE bash_while_or_until_condition DELIM maybe_whitespace BASH_KEYWORD_DO maybe_whitespace statements BASH_KEYWORD_DONE {
 		auto node = std::make_unique<bpp::AST::BashWhileStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@8.end.line, @8.end.column);
 		node->addChild(std::move($2)); // condition
 		node->addChildren(std::move($7)); // statements
@@ -2547,9 +2308,7 @@ bash_while_statement:
 bash_until_statement:
 	BASH_KEYWORD_UNTIL bash_while_or_until_condition DELIM maybe_whitespace BASH_KEYWORD_DO maybe_whitespace statements BASH_KEYWORD_DONE {
 		auto node = std::make_unique<bpp::AST::BashUntilStatement>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@8.end.line, @8.end.column);
 		node->addChild(std::move($2)); // condition
 		node->addChildren(std::move($7)); // statements
@@ -2561,9 +2320,7 @@ bash_while_or_until_condition:
 	simple_command_sequence {
 		set_bash_while_or_until_condition_received(true, yyscanner);
 		auto node = std::make_unique<bpp::AST::BashWhileOrUntilCondition>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@1.end.line, @1.end.column);
 		node->addChild(std::move($1));
 		$$ = std::move(node);
@@ -2578,9 +2335,7 @@ bash_while_or_until_condition:
 bash_function:
 	BASH_KEYWORD_FUNCTION BASH_FUNCTION_LABEL block {
 		auto node = std::make_unique<bpp::AST::BashFunction>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->setName($2);
 		node->adoptChildren(std::move($3));
@@ -2588,9 +2343,7 @@ bash_function:
 	}
 	| BASH_KEYWORD_FUNCTION BASH_FUNCTION_LABEL BASH_FUNCTION_OPEN block {
 		auto node = std::make_unique<bpp::AST::BashFunction>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@4.end.line, @4.end.column);
 		node->setName($2);
 		node->adoptChildren(std::move($4));
@@ -2598,9 +2351,7 @@ bash_function:
 	}
 	| BASH_FUNCTION_LABEL BASH_FUNCTION_OPEN block {
 		auto node = std::make_unique<bpp::AST::BashFunction>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->setName($1);
 		node->adoptChildren(std::move($3));
@@ -2610,9 +2361,7 @@ bash_function:
 bash_53_native_supershell:
 	BASH_53_NATIVE_SUPERSHELL_START statements BASH_53_NATIVE_SUPERSHELL_END {
 		auto node = std::make_unique<bpp::AST::Bash53NativeSupershell>();
-		std::uint32_t line_number = @1.begin.line;
-		std::uint32_t column_number = @1.begin.column;
-		node->setPosition(line_number, column_number);
+		node->setPosition(@1.begin.line, @1.begin.column);
 		node->setEndPosition(@3.end.line, @3.end.column);
 		node->setStartToken($1);
 		node->addChildren(std::move($2));

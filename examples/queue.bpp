@@ -7,7 +7,7 @@
 	@private @Node* queueHead=@nullptr
 	@private @Node* queueTail=@nullptr
 	@private size=0
-	
+
 	@public @method enqueue data {
 		if [[ @this.size -eq 0 ]]; then
 			@this.queueHead=@new Node
@@ -21,7 +21,7 @@
 		fi
 		@this.size=$((@this.size + 1))
 	}
-	
+
 	@public @method dequeue {
 		if [[ @this.size -eq 0 ]]; then
 			return
@@ -33,7 +33,7 @@
 		@this.size=$((@this.size - 1))
 		echo "$data"
 	}
-	
+
 	@public @method isEmpty {
 		if [[ @this.size -eq 0 ]]; then
 			echo "true"
@@ -41,7 +41,7 @@
 			echo "false"
 		fi
 	}
-	
+
 	@public @method getSize {
 		echo "@this.size"
 	}

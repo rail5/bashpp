@@ -9,11 +9,11 @@
 
 @class Object {
 	@private innerDataMember="default value" # This data member is a primitive
-	
+
 	@public @method display {
 		echo "@this.innerDataMember"
 	}
-	
+
 	@public @method update newValue {
 		# This method takes "newValue" as an argument, which is expected to be a primitive
 		@this.innerDataMember="$newValue"
@@ -24,11 +24,11 @@
 
 @class ObjectWithCasting {
 	@private @Object outerDataMember # This data member is non-primitive
-	
+
 	@public @method update newValue {
 		@this.outerDataMember.update "$newValue"
 	}
-	
+
 	@public @method toPrimitive {
 		# This overrides the default "toPrimitive" method
 		@this.outerDataMember.display

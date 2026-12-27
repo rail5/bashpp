@@ -6,15 +6,15 @@
 @class Animal {
 	@protected height="60cm"
 	@protected weight="30kg"
-	
+
 	@public @method updateHeight height {
 		@this.height="$height"
 	}
-	
+
 	@public @method updateWeight weight {
 		@this.weight="$weight"
 	}
-	
+
 	@virtual @public @method pet {
 		echo "You extend your hand to pet it, but the @this.height, @this.weight beast bares its teeth"
 	}
@@ -31,7 +31,7 @@
 		@this.updateHeight "120cm"
 		@this.updateWeight "200kg"
 	}
-	
+
 	@public @method pet {
 		echo "You are devoured by the lion"
 		echo "...Why did you try to pet a @this.weight lion?"

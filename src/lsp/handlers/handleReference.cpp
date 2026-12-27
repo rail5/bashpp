@@ -7,7 +7,6 @@
 #include <lsp/BashppServer.h>
 #include <lsp/generated/ReferencesRequest.h>
 #include <lsp/generated/ErrorCodes.h>
-#include <lsp/include/validateUri.h>
 
 #include <IR/entities/Entity.h>
 #include <IR/entities/components/Named.h>
@@ -16,12 +15,10 @@ GenericResponseMessage bpp::LSP::BashppServer::handleReferences(const GenericReq
 	ReferencesRequestResponse response;
 	response.id = request.id;
 	ReferencesRequest reference_request = request.toSpecific<ReferenceParams>();
-	std::string uri = reference_request.params.textDocument.uri;
 
-	try {
-		uri = validateUri(reference_request.params.textDocument.uri);
-	} catch (const std::exception& e) {
-		log("Invalid URI in References request: ", e.what());
+	auto uri = validateURI(reference_request.params.textDocument.uri);
+	if (uri.empty()) {
+		log("Invalid URI in References request: ", reference_request.params.textDocument.uri);
 		response.error = ResponseError{
 			static_cast<int>(ErrorCodes::InvalidParams),
 			"Invalid URI: " + reference_request.params.textDocument.uri, nullptr};

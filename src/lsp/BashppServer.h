@@ -89,9 +89,6 @@ class BashppServer {
 		GenericResponseMessage handleCompletion(const GenericRequestMessage& request);
 		GenericResponseMessage handleSemanticTokens(const GenericRequestMessage& request);
 
-		CompletionList handleATCompletion(const CompletionParams& params);
-		CompletionList handleDOTCompletion(const CompletionParams& params);
-
 		// Notification handlers
 		void handleDidOpen(const GenericNotificationMessage& request);
 		void handleDidChange(const GenericNotificationMessage& request);
@@ -318,6 +315,19 @@ class BashppServer {
 			{"textDocument/didClose",           &BashppServer::handleDidClose,              false},
 			{"exit",                            &BashppServer::exit,                        false}
 		}};
+
+		/**
+		 * @brief Validates a URI and returns the path if it's valid, or an empty string_view if it's invalid.
+		 *
+		 * This rejects any URI that does not start with "file://".
+		 *
+		 * @param uri The URI to validate.
+		 * @return std::string_view The path extracted from the URI if valid, or an empty string_view if invalid.
+		 */
+		static std::string_view validateURI(std::string_view uri) {
+			if (!uri.starts_with("file://")) return {};
+			return uri.substr(7); // Strip "file://" prefix
+		}
 };
 
 } // namespace LSP

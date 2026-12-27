@@ -292,7 +292,7 @@ bool ProgramPool::hasProgram(const std::filesystem::path& file_path) {
 
 
 
-std::vector<std::shared_ptr<bpp::IR::Program>> ProgramPool::reparsePrograms(const std::string& file_path) {
+std::vector<std::shared_ptr<bpp::IR::Program>> ProgramPool::reparsePrograms(const std::filesystem::path& file_path) {
 	if (!hasProgram(file_path)) return { getProgram(file_path) }; // If it doesn't exist, create it
 
 	std::vector<std::shared_ptr<bpp::IR::Program>> successful_reparses;

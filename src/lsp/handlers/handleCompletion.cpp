@@ -6,7 +6,6 @@
 
 #include <lsp/BashppServer.h>
 #include <lsp/generated/CompletionRequest.h>
-#include <lsp/include/validateUri.h>
 
 #include <IR/entities/Entity.h>
 #include <IR/entities/Program.h>
@@ -15,158 +14,55 @@
 #include <IR/entities/Method.h>
 #include <IR/entities/DataMember.h>
 
-GenericResponseMessage bpp::LSP::BashppServer::handleCompletion(const GenericRequestMessage& request) {
-	CompletionRequestResponse response;
-	response.id = request.id;
-	CompletionRequest completion_request = request.toSpecific<CompletionParams>();
+namespace {
 
-	std::string uri = completion_request.params.textDocument.uri;
-
-	try {
-		uri = validateUri(uri);
-	} catch (const std::exception& e) {
-		log("Invalid URI in completion request: ", e.what());
-		response.result = nullptr;
-		return response;
-	}
-
-	// Which character triggered the request?
-	char trigger_character = '.';
-	if (completion_request.params.context.has_value() && completion_request.params.context->triggerCharacter.has_value()) {
-		trigger_character = completion_request.params.context->triggerCharacter.value()[0];
-	}
-
-	CompletionList completion_list;
-
-	// If it was '@', suggest class names, object names, and standard operators like include or dynamic_cast
-	// If it was '.', suggest method names and data members of the current object
-	// Also, '.' requires for us to wait until previous unsaved changes have been stored (done by default)
-	switch (trigger_character) {
-		case '@':
-		default:
-			log("Received Completion request for URI: ", uri, " with trigger character: '@'");
-			try {
-				completion_list = handleATCompletion(completion_request.params);
-			} catch (const std::exception& e) {
-				log(e.what());
-				response.result = nullptr;
-				return response;
-			}
-		break;
-		case '.':
-			log("Received Completion request for URI: ", uri, " with trigger character: '.'");
-			try {
-				completion_list = handleDOTCompletion(completion_request.params);
-			} catch (const std::exception& e) {
-				log(e.what());
-				response.result = nullptr;
-				return response;
-			}
-		break;
-	}
-
-	response.result = completion_list;
-	return response;
-}
-
-CompletionList bpp::LSP::BashppServer::handleATCompletion(const CompletionParams& params) {
+CompletionList handleATCompletion(const bpp::IR::Entity* context_entity, const CompletionList& default_completions) {
+	if (!context_entity) return {};
 	// Handle '@' completions
 	// Suggest class names, object names, and standard operators like include or dynamic_cast
-	CompletionList completion_list = default_completion_list; // Start with the default completion list
+	CompletionList completion_list = default_completions;
 
-	std::string uri = validateUri(params.textDocument.uri);
+	const auto& classes = context_entity->getAllKnownClasses();
 
-	auto program = program_pool.getProgram(uri, true); // Jump the queue and get the program immediately
-	if (program == nullptr) throw std::runtime_error("Program not found for URI: " + uri);
+	// Collect objects both foreign to & owned by the active entity into a single 'objects' map
+	const auto& objects = context_entity->getAllKnownObjects();
 
-	Position position = params.position;
+	for (const auto* obj : objects) {
+		if (obj == nullptr) continue;
+		if (obj->getType() == nullptr) continue; // Skip primitive objects
+		CompletionItem item;
+		item.label = obj->getName();
+		item.kind = CompletionItemKind::Variable;
+		item.detail = "@" + obj->getType()->getName() + " " + obj->getName(); // As in: @ClassName objectName
+		completion_list.items.push_back(item);
+	}
 
-	// Which context entity is active at the given position?
-	const auto* active_entity = program->getContextEntity({uri, position.line, position.character});
-	if (active_entity == nullptr) {
-		log("BUG: No context entity found at position: (", position.line, ", ", position.character, ") in URI: ", uri, " - returning default completions.");
-	} else {
-		const auto& classes = active_entity->getAllKnownClasses();
-
-		// Collect objects both foreign to & owned by the active entity into a single 'objects' map
-		const auto& objects = active_entity->getAllKnownObjects();
-
-		for (const auto* obj : objects) {
-			if (obj == nullptr) continue;
-			if (obj->getType() == nullptr) continue; // Skip primitive objects
-			CompletionItem item;
-			item.label = obj->getName();
-			item.kind = CompletionItemKind::Variable;
-			item.detail = "@" + obj->getType()->getName() + " " + obj->getName(); // As in: @ClassName objectName
-			completion_list.items.push_back(item);
-		}
-
-		for (const auto& cls : classes) {
-			if (cls == nullptr) continue;
-			CompletionItem item;
-			item.label = cls->getName();
-			item.kind = CompletionItemKind::Class;
-			item.detail = "@class " + cls->getName(); // As in: @class ClassName
-			completion_list.items.push_back(item);
-		}
+	for (const auto& cls : classes) {
+		if (cls == nullptr) continue;
+		CompletionItem item;
+		item.label = cls->getName();
+		item.kind = CompletionItemKind::Class;
+		item.detail = "@class " + cls->getName(); // As in: @class ClassName
+		completion_list.items.push_back(item);
 	}
 
 	return completion_list;
 }
 
-CompletionList bpp::LSP::BashppServer::handleDOTCompletion(const CompletionParams& params) {
+CompletionList handleDOTCompletion(const bpp::IR::Entity* referenced_entity) {
+	if (!referenced_entity) return {};
 	// Handle '.' completions
 	// Suggest method names and data members of the current object
 	CompletionList completion_list;
 
-	std::string uri = validateUri(params.textDocument.uri);
-
-	auto program = program_pool.getProgram(uri, true); // Jump the queue and get the program immediately
-	if (program == nullptr) throw std::runtime_error("Program not found for URI: " + uri);
-
-	Position position = params.position;
-
-	// Resolve the referenced entity before the dot
-	const auto& referenced_entities = program->getReferencedEntities({uri, position.line, position.character - 1}); // Position before the dot
-
-	if (referenced_entities.empty()) {
-		throw std::runtime_error("No entity found at position: (" + std::to_string(position.line) + ", " + std::to_string(position.character) + ") in URI: " + uri);
-	}
-
-	// FIXME(@rail5): This relies on insertion ordering
-	// It assumes e.g. for method references that the most-derived implementation of the method will be the last entity in the set
-	// Better ways to provide this guarantee?
-	const auto* referenced_entity = referenced_entities.back();
-
-	// Ensure that the referenced entity is a non-primitive object (@obj) or a class (e.g., @this/@super)
-	if (!referenced_entity) throw std::runtime_error("Referenced entity is null at position: (" + std::to_string(position.line) + ", " + std::to_string(position.character) + ") in URI: " + uri);
-
-	const bpp::IR::Object* obj = nullptr;
-	const bpp::IR::Class* cls = nullptr;
-
-	if (referenced_entity->is<bpp::IR::Object>()) {
-		obj = static_cast<const bpp::IR::Object*>(referenced_entity);
-	} else if (referenced_entity->is<bpp::IR::Class>()) {
-		cls = static_cast<const bpp::IR::Class*>(referenced_entity);
-	}
-
-	const bpp::IR::Class* entity_class = nullptr;
-	std::string entity_name;
-
-	if (obj != nullptr && obj->getType() != nullptr) {
-		entity_class = obj->getType();
-		entity_name = obj->getName();
-	} else if (cls != nullptr) {
-		entity_class = cls;
-		entity_name = cls->getName();
-	} else {
-		throw std::runtime_error("Referenced entity is not a valid object or class at position: (" + std::to_string(position.line) + ", " + std::to_string(position.character) + ") in URI: " + uri);
-	}
+	if (!referenced_entity->is<bpp::IR::Object>()) return {};
+	const auto* obj = static_cast<const bpp::IR::Object*>(referenced_entity);
+	if (!obj->getType()) return {};
+	const auto* entity_class = obj->getType();
+	auto entity_name = obj->viewName();
 
 	for (const auto& method : entity_class->getAllMethods()) {
-		if (method->getName().contains("__")) {
-			continue; // Skip system methods
-		}
+		if (method->getName().contains("__")) continue; // Skip system methods
 
 		CompletionItem item;
 		item.label = method->getName();
@@ -197,7 +93,7 @@ CompletionList bpp::LSP::BashppServer::handleDOTCompletion(const CompletionParam
 			if (param->getType() == nullptr) {
 				detail += " $" + param->getName();
 			} else {
-				detail += " @" + param->getType()->getName() + "* " + param->getName();
+				detail += std::format(" @{}* {}", param->getType()->getName(), param->getName());
 			}
 		}
 
@@ -212,8 +108,7 @@ CompletionList bpp::LSP::BashppServer::handleDOTCompletion(const CompletionParam
 		item.label = data_member->getName();
 		item.kind = CompletionItemKind::Field;
 
-		std::string detail = "@" + entity_name + "." + data_member->getName();
-		detail += " (";
+		std::string detail = std::format("@{}.{} (", entity_name, data_member->getName());
 
 		if (data_member->getType() == nullptr) {
 			detail += "primitive";
@@ -235,4 +130,76 @@ CompletionList bpp::LSP::BashppServer::handleDOTCompletion(const CompletionParam
 	}
 
 	return completion_list;
+}
+
+} // anonymous namespace
+
+GenericResponseMessage bpp::LSP::BashppServer::handleCompletion(const GenericRequestMessage& request) {
+	CompletionRequestResponse response;
+	response.id = request.id;
+	CompletionRequest completion_request = request.toSpecific<CompletionParams>();
+
+	auto uri = validateURI(completion_request.params.textDocument.uri);
+	if (uri.empty()) {
+		log("Invalid URI in completion request: ", completion_request.params.textDocument.uri);
+		response.result = nullptr;
+		return response;
+	}
+
+	const Position& position = completion_request.params.position;
+	auto program = program_pool.getProgram(uri, true); // Jump the queue and get the program immediately
+	if (!program) {
+		log("Program not found for URI: ", uri);
+		response.result = nullptr;
+		return response;
+	}
+
+	// Which character triggered the request?
+	char trigger_character = '@';
+	if (completion_request.params.context.has_value() && completion_request.params.context->triggerCharacter.has_value()) {
+		trigger_character = completion_request.params.context->triggerCharacter.value()[0];
+	}
+	log("Received Completion request for URI: ", uri, " with trigger character: '", trigger_character, "'");
+
+	CompletionList completion_list;
+
+	// If it was '@', suggest class names, object names, and standard operators like include or dynamic_cast
+	// If it was '.', suggest method names and data members of the current object
+	// Also, '.' requires for us to wait until previous unsaved changes have been stored (done by default)
+	switch (trigger_character) {
+		case '@':
+		default:
+			{
+				const auto* context_entity = program->getContextEntity(
+					{uri, position.line, position.character}
+				);
+				if (!context_entity) {
+					log("No context entity found at position: (", position.line, ", ", position.character, ") in URI: ", uri);
+					response.result = nullptr;
+					return response;
+				}
+				completion_list = handleATCompletion(context_entity, default_completion_list);
+			}
+			break;
+		case '.':
+			{
+				const auto& referenced_entities = program->getReferencedEntities(
+					{uri, position.line, position.character - 1} // Position before the dot
+				);
+				if (referenced_entities.empty()) {
+					log("No referenced entity found at position: (", position.line, ", ", position.character - 1, ") in URI: ", uri);
+					response.result = nullptr;
+					return response;
+				}
+				// FIXME(@rail5): This relies on insertion ordering
+				// It assumes e.g. for method references that the most-derived implementation of the method will be the last entity in the set
+				// Better ways to provide this guarantee?
+				const auto* referenced_entity = referenced_entities.back();
+				completion_list = handleDOTCompletion(referenced_entity);
+			}
+			break;
+	}
+
+	response.result = completion_list;
+	return response;
 }

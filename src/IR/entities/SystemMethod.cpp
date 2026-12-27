@@ -77,8 +77,6 @@ bpp::CodeGen::CodeSegment SystemMethod::generateNewCode(
 	//    otherwise, a new address is generated at runtime
 	// If __writeOut != 0, the new object's address is written to the variable named by __writeOut
 
-	//std::string obj_address = comptime_reqaddr;
-	//if (obj_address.empty()) obj_address = "${__reqAddr}"; // Fetch runtime __reqAddr parameter if not provided at compile-time
 	std::string obj_address;
 	if (!inline_new) {
 		// 1. We're inside the actual __new method

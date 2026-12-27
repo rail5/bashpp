@@ -7,7 +7,6 @@
 #include <lsp/BashppServer.h>
 #include <lsp/generated/HoverRequest.h>
 #include <lsp/include/find_comments.h>
-#include <lsp/include/validateUri.h>
 
 #include <IR/entities/Entity.h>
 #include <IR/entities/Object.h>
@@ -21,18 +20,14 @@ GenericResponseMessage bpp::LSP::BashppServer::handleHover(const GenericRequestM
 	HoverRequestResponse response;
 	response.id = request.id;
 	HoverRequest hover_request = request.toSpecific<HoverParams>();
-	std::string uri = hover_request.params.textDocument.uri;
-	Position position = hover_request.params.position;
 
-	log("Received Hover request for URI: ", uri, ", Position: (", position.line, ", ", position.character, ")");
-
-	try {
-		uri = validateUri(hover_request.params.textDocument.uri);
-	} catch (const std::exception& e) {
-		log("Invalid URI in Hover request: ", e.what());
+	auto uri = validateURI(hover_request.params.textDocument.uri);
+	if (uri.empty()) {
+		log("Invalid URI in Hover request: ", hover_request.params.textDocument.uri);
 		response.result = nullptr;
 		return response;
 	}
+	Position position = hover_request.params.position;
 
 	auto program = program_pool.getProgram(uri, true); // Jump the queue and get the program immediately
 	if (program == nullptr) {

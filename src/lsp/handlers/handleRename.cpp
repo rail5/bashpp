@@ -7,7 +7,6 @@
 #include <lsp/BashppServer.h>
 #include <lsp/generated/RenameRequest.h>
 #include <lsp/generated/ErrorCodes.h>
-#include <lsp/include/validateUri.h>
 
 #include <IR/bpp.h>
 #include <IR/identifiers.h>
@@ -18,12 +17,10 @@ GenericResponseMessage bpp::LSP::BashppServer::handleRename(const GenericRequest
 	RenameRequestResponse response;
 	response.id = request.id;
 	RenameRequest rename_request = request.toSpecific<RenameParams>();
-	std::string uri = rename_request.params.textDocument.uri;
 
-	try {
-		uri = validateUri(rename_request.params.textDocument.uri);
-	} catch (const std::exception& e) {
-		log("Invalid URI in Rename request: ", e.what());
+	auto uri = validateURI(rename_request.params.textDocument.uri);
+	if (uri.empty()) {
+		log("Invalid URI in Rename request: ", rename_request.params.textDocument.uri);
 		response.error = ResponseError{
 			static_cast<int>(ErrorCodes::InvalidParams),
 			"Invalid URI: " + rename_request.params.textDocument.uri, nullptr};
@@ -65,10 +62,10 @@ GenericResponseMessage bpp::LSP::BashppServer::handleRename(const GenericRequest
 		// The spec says we should return an error here
 		response.error = ResponseError{
 			static_cast<int>(ErrorCodes::InvalidParams),
-			"No entity found to rename at position: ("
-				+ std::to_string(rename_request.params.position.line) + ", "
-				+ std::to_string(rename_request.params.position.character)
-				+ ") in URI: " + uri, nullptr};
+			std::format(
+				"No entity found to rename at position: ({}, {}) in URI: {}",
+				rename_request.params.position.line, rename_request.params.position.character, uri),
+			nullptr};
 		response.result = nullptr;
 		return response;
 	}

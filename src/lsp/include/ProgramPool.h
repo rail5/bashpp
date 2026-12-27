@@ -165,7 +165,7 @@ class ProgramPool {
 		 * @param file_path The source file which has been modified, triggering the re-parse.
 		 * @return std::vector<std::shared_ptr<bpp::IR::Program>> A vector of all programs and source indices that were re-parsed. If a program failed to re-parse, it will not be included in the returned vector.
 		 */
-		std::vector<std::shared_ptr<bpp::IR::Program>> reparsePrograms(const std::string& file_path);
+		std::vector<std::shared_ptr<bpp::IR::Program>> reparsePrograms(const std::filesystem::path& file_path);
 
 		/**
 		 * @brief Apply a batch of unsaved file contents and reparse each affected program once.

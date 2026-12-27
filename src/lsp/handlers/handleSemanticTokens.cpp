@@ -6,13 +6,11 @@
 
 #include <cstdint>
 #include <optional>
-#include <string>
 #include <utility>
 #include <vector>
 
 #include <lsp/BashppServer.h>
 #include <lsp/generated/SemanticTokensRequest.h>
-#include <lsp/include/validateUri.h>
 
 #include <IR/entities/DataMember.h>
 #include <IR/entities/Method.h>
@@ -58,11 +56,10 @@ GenericResponseMessage bpp::LSP::BashppServer::handleSemanticTokens(const Generi
 	}
 
 	const SemanticTokensRequest token_request = request.toSpecific<SemanticTokensParams>();
-	std::string uri;
-	try {
-		uri = validateUri(token_request.params.textDocument.uri);
-	} catch (const std::exception& e) {
-		log("Invalid URI in Semantic Tokens request: ", e.what());
+
+	auto uri = validateURI(token_request.params.textDocument.uri);
+	if (uri.empty()) {
+		log("Invalid URI in Semantic Tokens request: ", token_request.params.textDocument.uri);
 		response.result = nullptr;
 		return response;
 	}

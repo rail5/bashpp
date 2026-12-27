@@ -6,20 +6,16 @@
 
 #include <lsp/BashppServer.h>
 #include <lsp/generated/DidChangeTextDocumentNotification.h>
-#include <lsp/include/validateUri.h>
 
 void bpp::LSP::BashppServer::handleDidChange(const GenericNotificationMessage& request) {
 	DidChangeTextDocumentNotification did_change_notification = request.toSpecific<DidChangeTextDocumentParams>();
-	std::string uri = did_change_notification.params.textDocument.uri;
 
-	log("Received DidChange notification for URI: ", uri);
-
-	try {
-		uri = validateUri(did_change_notification.params.textDocument.uri);
-	} catch (const std::exception& e) {
-		log("Invalid URI in DidChange notification: ", e.what());
+	auto uri = validateURI(did_change_notification.params.textDocument.uri);
+	if (uri.empty()) {
+		log("Invalid URI in DidChange notification: ", did_change_notification.params.textDocument.uri);
 		return;
 	}
+	log("Received DidChange notification for URI: ", uri);
 
 	if (did_change_notification.params.contentChanges.size() != 1) {
 		// For now, we only support single content changes
@@ -37,7 +33,7 @@ void bpp::LSP::BashppServer::handleDidChange(const GenericNotificationMessage& r
 	{
 		std::lock_guard<std::mutex> lock(did_change_debounce_mutex);
 		if (did_change_debounce_stopping) return;
-		pending_did_changes[std::filesystem::path(uri)] = new_content;
+		pending_did_changes[uri] = new_content;
 		pending_did_change_generation = ++accepted_did_change_generation;
 		did_change_debounce_deadline = std::chrono::steady_clock::now() + did_change_debounce_delay;
 		++did_change_debounce_revision;

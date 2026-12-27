@@ -7,7 +7,6 @@
 #include <lsp/BashppServer.h>
 #include <lsp/generated/DefinitionRequest.h>
 #include <lsp/generated/ErrorCodes.h>
-#include <lsp/include/validateUri.h>
 
 #include <IR/entities/Entity.h>
 #include <IR/entities/Program.h>
@@ -19,12 +18,9 @@ GenericResponseMessage bpp::LSP::BashppServer::handleDefinition(const GenericReq
 	DefinitionRequestResponse response;
 	response.id = request.id;
 
-	std::string uri = definition_request.params.textDocument.uri;
-
-	try {
-		uri = validateUri(definition_request.params.textDocument.uri);
-	} catch (const std::exception& e) {
-		log("Invalid URI in definition request: ", e.what());
+	auto uri = validateURI(definition_request.params.textDocument.uri);
+	if (uri.empty()) {
+		log("Invalid URI in definition request: ", definition_request.params.textDocument.uri);
 		response.error = ResponseError{
 			static_cast<int>(ErrorCodes::InvalidParams),
 			"Invalid URI: " + definition_request.params.textDocument.uri, nullptr};
@@ -40,7 +36,7 @@ GenericResponseMessage bpp::LSP::BashppServer::handleDefinition(const GenericReq
 		log("Program not found for URI: ", uri);
 		response.error = ResponseError{
 			static_cast<int>(ErrorCodes::InternalError),
-			"Program not found for URI: " + uri, nullptr};
+			std::format("Program not found for URI: {}", uri), nullptr};
 		return response;
 	}
 

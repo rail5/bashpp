@@ -6,7 +6,6 @@
 
 #include <lsp/BashppServer.h>
 #include <lsp/generated/DidChangeWatchedFilesNotification.h>
-#include <lsp/include/validateUri.h>
 
 void bpp::LSP::BashppServer::handleDidChangeWatchedFiles(const GenericNotificationMessage& request) {
 	DidChangeWatchedFilesNotification did_change_notification = request.toSpecific<DidChangeWatchedFilesParams>();
@@ -20,13 +19,10 @@ void bpp::LSP::BashppServer::handleDidChangeWatchedFiles(const GenericNotificati
 	for (const auto& change : changes) {
 		log("File change detected: ", change.uri);
 
-		std::string uri = change.uri;
-
-		try {
-			uri = validateUri(change.uri);
-		} catch (const std::exception& e) {
-			log("Invalid URI in DidChangeWatchedFiles notification: ", e.what());
-			return;
+		auto uri = validateURI(change.uri);
+		if (uri.empty()) {
+			log("Invalid URI in DidChangeWatchedFiles notification: ", change.uri);
+			continue;
 		}
 
 		program_pool.removeUnsavedFileContents(uri); // Remove unsaved changes for this URI

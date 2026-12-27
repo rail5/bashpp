@@ -6,7 +6,6 @@
 
 #include <lsp/BashppServer.h>
 #include <lsp/generated/DocumentSymbolRequest.h>
-#include <lsp/include/validateUri.h>
 
 #include <IR/entities/Program.h>
 #include <IR/entities/Class.h>
@@ -18,12 +17,10 @@ GenericResponseMessage bpp::LSP::BashppServer::handleDocumentSymbol(const Generi
 	DocumentSymbolRequestResponse response;
 	response.id = request.id;
 	DocumentSymbolRequest document_symbol_request = request.toSpecific<DocumentSymbolParams>();
-	std::string uri;
 
-	try {
-		uri = validateUri(document_symbol_request.params.textDocument.uri);
-	} catch (const std::exception& e) {
-		log("Invalid URI in Document Symbol request: ", e.what());
+	auto uri = validateURI(document_symbol_request.params.textDocument.uri);
+	if (uri.empty()) {
+		log("Invalid URI in Document Symbol request: ", document_symbol_request.params.textDocument.uri);
 		response.result = nullptr;
 		return response;
 	}

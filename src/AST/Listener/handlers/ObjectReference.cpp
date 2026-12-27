@@ -91,7 +91,7 @@ void Listener::enter(ObjectReference* node) {
 		} else if (entity_stack.top_is<bpp::IR::DynamicCastTarget>()) {
 			warn(node, bpp::ErrorHandling::WarningType::CastToImplicitToPrimitive,
 				std::format("This will attempt to interpret the output of {} as a class name at runtime.",
-					 reference_entity->getReferenceChain().prettyPrint())
+					reference_entity->getReferenceChain().prettyPrint())
 			);
 		} else if (entity_stack.top_is<bpp::IR::TypeofExpression>()) {
 			warn(node, bpp::ErrorHandling::WarningType::TypeofImplicitToPrimitive,

@@ -537,8 +537,8 @@ void TypeRegistry::generate_enum(const std::string& name, const nlohmann::json& 
 
 		for (const auto& member : def["values"]) {
 			file << "inline const " << name << " " << name << "::"
-				 << get_sanitized_name(member["name"].get<std::string>()) << " = "
-				 << name << "(\"" << get_sanitized_name(member["value"].get<std::string>()) << "\");\n";
+				<< get_sanitized_name(member["name"].get<std::string>()) << " = "
+				<< name << "(\"" << get_sanitized_name(member["value"].get<std::string>()) << "\");\n";
 		}
 
 		file << "\ninline void to_json(nlohmann::json& j, const " << name << "& obj) {\n";
@@ -562,7 +562,7 @@ void TypeRegistry::generate_enum(const std::string& name, const nlohmann::json& 
 
 	for (const auto& member : def["values"]) {
 		file << "	" << get_sanitized_name(member["name"].get<std::string>()) << " = "
-			 << member["value"] << ",\n";
+			<< member["value"] << ",\n";
 	}
 
 	file << "};\n\n";
@@ -570,7 +570,7 @@ void TypeRegistry::generate_enum(const std::string& name, const nlohmann::json& 
 
 	for (const auto& member : def["values"]) {
 		file << "	{" << name << "::" << get_sanitized_name(member["name"].get<std::string>())
-			 << ", " << std::to_string(member["value"].get<int>()) << "},\n";
+			<< ", " << std::to_string(member["value"].get<int>()) << "},\n";
 	}
 
 	file << "})\n";

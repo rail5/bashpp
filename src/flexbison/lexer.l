@@ -319,7 +319,7 @@ KEYWORD_DELETE          @delete
 KEYWORD_DYNAMIC_CAST    @dynamic_cast
 KEYWORD_INCLUDE         @include
 KEYWORD_INCLUDE_ALWAYS  @include_always
-KEYWORD_NULLPTR	        @nullptr
+KEYWORD_NULLPTR         @nullptr
 KEYWORD_CLASS           @class
 KEYWORD_METHOD          @method
 KEYWORD_CONSTRUCTOR     @constructor

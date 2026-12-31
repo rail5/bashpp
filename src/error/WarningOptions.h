@@ -9,7 +9,9 @@
 #include <cstdint>
 #include <bitset>
 #include <format>
+
 #include <include/gxgetopt.h>
+#include <version.h>
 
 // Single source of truth for all warning options in Bash++
 #define BPP_WARNING_LIST(X) \
@@ -59,7 +61,13 @@ enum class WarningType : std::uint8_t {
 
 using WarningParser = GXGetOpt::OptionParser<
 	GXGetOpt::ParserCFG<"-", "", true, "+", "no-">,
+	GXGetOpt::HelpText<
+		"Bash++ " bpp_compiler_version "\n"
+		"Use -W<warning> to enable a warning, or -Wno-<warning> to disable a warning\n"
+		"Available warnings:"
+	>,
 	BPP_WARNING_LIST(BPP_WARNING_MAKE_GXGETOPT_OPTION)
+	GXGetOpt::HelpText<"Other options:">,
 	GXGetOpt::Option<1001, "all", "Enable all warnings", GXGetOpt::NoArgument, "", GXGetOpt::NotNegatable>,
 	GXGetOpt::Option<1002, "none", "Disable all warnings", GXGetOpt::NoArgument, "", GXGetOpt::NotNegatable>,
 	GXGetOpt::Option<1003, "error", "Treat warnings as errors", GXGetOpt::OptionalArgument, "warning">

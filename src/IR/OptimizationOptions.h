@@ -10,7 +10,9 @@
 #include <bitset>
 #include <format>
 #include <string_view>
+
 #include <include/gxgetopt.h>
+#include <version.h>
 
 // Single source of truth for all optimization options in Bash++
 #define BPP_OPTIMIZATION_LIST(X) \
@@ -47,6 +49,12 @@ namespace bpp::IR {
 
 using OptimizationParser = GXGetOpt::OptionParser<
 	GXGetOpt::ParserCFG<"-", "", true, "+", "no-">,
+	GXGetOpt::HelpText<
+		"Bash++ " bpp_compiler_version "\n"
+		"Use -O<level> to set optimization level (0-2, default: 1)\n"
+		"Use -f<flag> to enable an optimization flag, or -fno-<flag> to disable a flag\n"
+		"Available optimization flags:"
+	>,
 	BPP_OPTIMIZATION_LIST(BPP_OPTIMIZATION_MAKE_GXGETOPT_OPTION)
 	GXGetOpt::Option<1001, "all", "Enable all optimizations", GXGetOpt::NoArgument, "", GXGetOpt::NotNegatable>,
 	GXGetOpt::Option<1002, "none", "Disable all optimizations", GXGetOpt::NoArgument, "", GXGetOpt::NotNegatable>

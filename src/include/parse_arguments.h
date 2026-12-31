@@ -38,14 +38,15 @@ constexpr const char* copyright = "Copyright (C) 2024-"
 	"You should have received a copy of the GNU General Public License\n"
 	"along with this program. If not, see http://www.gnu.org/licenses/.\n";
 
-constexpr const char* help_intro = 
-	"Usage: bpp [options] [file] ...\n"
-	"If no file is specified, read from stdin\n"
-	"All arguments after the file are passed to the compiled program\n"
-	"Options:\n";
-
 using OptionParser = GXGetOpt::OptionParser<
 	GXGetOpt::ParserCFG<>,
+	GXGetOpt::HelpText<
+		"Bash++ " bpp_compiler_version "\n"
+		"Usage: bpp [options] [file] ...\n"
+		"If no file is specified, read from stdin\n"
+		"All arguments after the file are passed to the compiled program\n"
+		"Options:"
+	>,
 	GXGetOpt::Option<'o', "output", "Specify output file (default: run on exit)", GXGetOpt::RequiredArgument, "file">,
 	GXGetOpt::Option<'b', "target-bash", "Compile to Bash version (default: 5.2)", GXGetOpt::RequiredArgument, "version">,
 	GXGetOpt::Option<'I', "include", "Add directory to include path", GXGetOpt::RequiredArgument, "directory">,
@@ -329,19 +330,13 @@ inline Arguments parse_arguments(int argc, char** argv) {
 				break;
 			case 'h':
 			{
-				std::cout << "Bash++ " << bpp_compiler_version << std::endl;
 				auto topic = opt.getArgument().value_or("all");
 				if (topic == "warnings") {
-					std::cout << "Use -W<warning> to enable a warning, or -Wno-<warning> to disable a warning\n"
-						<< "Available warnings:\n"
-						<< bpp::ErrorHandling::WarningOptions::get_warnings_help_string();
+					std::cout << bpp::ErrorHandling::WarningOptions::get_warnings_help_string();
 				} else if (topic == "optimizer") {
-					std::cout << "Use -O<level> to set optimization level (0-2, default: 1)\n"
-						<< "Use -f<flag> to enable an optimization flag, or -fno-<flag> to disable a flag\n"
-						<< "Available optimization flags:\n"
-						<< bpp::IR::OptimizationOptions::get_optimizer_help_string();
+					std::cout << bpp::IR::OptimizationOptions::get_optimizer_help_string();
 				} else {
-					std::cout << help_intro << OptionParser::getHelpString();
+					std::cout << OptionParser::getHelpString();
 				}
 				args.set_exit_early(true);
 				return args;

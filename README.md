@@ -32,9 +32,11 @@ More documentation is available on the [website](https://bpp.sh).
 ![GPLv3](https://www.gnu.org/graphics/gplv3-with-text-136x68.png)
 
 
-The Bash++ language and compiler are licensed under the GNU General Public License v3 or later (GPL-3.0-or-later).
+The Bash++ compiler and accompanying tooling are licensed under the GNU General Public License v3 or later (GPL-3.0-or-later).
 
-This does not affect any code you write in Bash++ – only the Bash++ language and compiler themselves. You are perfectly free to use Bash++ to write software under a different license.
+This does not affect any code you write in Bash++ -- only the Bash++ compiler itself. You are perfectly free to use Bash++ to write software under a different license.
+
+This license also applies to the language server and provided editor extensions.
 
 ## Installation
 

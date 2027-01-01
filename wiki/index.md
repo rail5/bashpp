@@ -46,12 +46,12 @@
 		<img src="https://www.gnu.org/graphics/gplv3-with-text-136x68.png" alt="GNU GPL v3" style="width: 136px; height: 68px;">
 	</div>
 	<div>
-		The Bash++ language and compiler are licensed under the
+		The Bash++ compiler and accompanying tooling are licensed under the
 		<a href="https://www.gnu.org/licenses/gpl-3.0.html">GNU General Public License v3 or later</a>.
 	</div>
 </div>
 
-This does not affect any code you write in Bash++ -- only the Bash++ language and compiler themselves. You are perfectly free to use Bash++ to write software under a different license.
+This does not affect any code you write in Bash++ -- only the Bash++ compiler itself. You are perfectly free to use Bash++ to write software under a different license.
 
 ## Documentation License
 
